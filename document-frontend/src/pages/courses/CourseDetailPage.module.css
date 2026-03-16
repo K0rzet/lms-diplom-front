@@ -1,0 +1,414 @@
+.page {
+  animation: fadeIn 0.3s ease-out;
+  margin: -24px;
+}
+
+/* Hero */
+.hero {
+  position: relative;
+  padding: 48px 24px;
+  margin-bottom: 32px;
+}
+
+.heroBackground {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  opacity: 0.15;
+}
+
+.heroBackground::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, var(--color-bg-primary) 0%, transparent 30%, transparent 70%, var(--color-bg-primary) 100%);
+}
+
+.heroContent {
+  position: relative;
+  max-width: 800px;
+}
+
+.categoryBadge {
+  margin-bottom: 16px;
+}
+
+.title {
+  font-size: 36px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin-bottom: 16px;
+  line-height: 1.2;
+}
+
+.description {
+  font-size: 16px;
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+  margin-bottom: 24px;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.metaItem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.metaItem strong {
+  color: var(--color-text-primary);
+}
+
+.metaItem svg {
+  color: var(--color-accent-primary);
+}
+
+.starIcon {
+  color: var(--color-warning) !important;
+}
+
+.author {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.authorName {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.authorBio {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+/* Content */
+.content {
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  gap: 24px;
+  padding: 0 24px 24px;
+}
+
+.mainContent {
+  min-width: 0;
+}
+
+/* Tabs */
+.tabs {
+  display: flex;
+  flex-direction: column;
+}
+
+.tabsList {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--color-bg-secondary);
+  border-radius: var(--radius-lg);
+  margin-bottom: 24px;
+}
+
+.tabsTrigger {
+  flex: 1;
+  height: 44px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  background: transparent;
+  border-radius: var(--radius-md);
+  transition: all var(--transition-fast);
+}
+
+.tabsTrigger:hover {
+  color: var(--color-text-primary);
+}
+
+.tabsTrigger[data-state='active'] {
+  background: var(--color-bg-tertiary);
+  color: var(--color-text-primary);
+}
+
+.tabsContent {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Modules */
+.modules {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.moduleCard {
+  overflow: hidden;
+}
+
+.moduleHeader {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  background: transparent;
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+
+.moduleHeader:hover {
+  background: var(--color-bg-tertiary);
+}
+
+.moduleInfo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--color-text-secondary);
+}
+
+.moduleName {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.moduleMeta {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.moduleContent {
+  border-top: 1px solid var(--color-border);
+}
+
+.lessonItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px 14px 52px;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  transition: background var(--transition-fast);
+}
+
+.lessonItem:hover {
+  background: var(--color-bg-tertiary);
+}
+
+.lessonIcon {
+  display: flex;
+  color: var(--color-text-muted);
+}
+
+.completedIcon {
+  color: var(--color-success);
+}
+
+.lessonTitle {
+  flex: 1;
+  font-size: 14px;
+}
+
+.lessonDuration {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.testItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px 14px 52px;
+  color: var(--color-accent-secondary);
+  text-decoration: none;
+  background: var(--color-accent-glow);
+  transition: background var(--transition-fast);
+}
+
+.testItem:hover {
+  background: rgba(99, 102, 241, 0.15);
+}
+
+.testItem span {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* About */
+.sectionTitle {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin-bottom: 16px;
+}
+
+.learnList {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  list-style: none;
+}
+
+.learnList li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
+.checkIcon {
+  color: var(--color-success);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.requirementsList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: disc;
+  padding-left: 20px;
+}
+
+.requirementsList li {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
+.placeholder {
+  font-size: 14px;
+  color: var(--color-text-muted);
+  text-align: center;
+  padding: 40px;
+}
+
+/* Sidebar */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.enrollCard {
+  position: sticky;
+  top: calc(var(--header-height) + 24px);
+}
+
+.enrollInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.enrollRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.enrollRow strong {
+  color: var(--color-text-primary);
+}
+
+.enrollNote {
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+/* Progress */
+.progressSection {
+  margin-bottom: 20px;
+}
+
+.progressHeader {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  margin-bottom: 8px;
+}
+
+.progressBar {
+  height: 8px;
+  background: var(--color-bg-tertiary);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.progressFill {
+  height: 100%;
+  background: var(--gradient-primary);
+  border-radius: var(--radius-full);
+  transition: width var(--transition-base);
+}
+
+.progressText {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+/* Author Card */
+.authorCardTitle {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin-bottom: 12px;
+}
+
+.authorCard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.authorStats {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  margin-top: 4px;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (max-width: 1024px) {
+  .content {
+    grid-template-columns: 1fr;
+  }
+  
+  .enrollCard {
+    position: static;
+  }
+  
+  .learnList {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+
+
+
+

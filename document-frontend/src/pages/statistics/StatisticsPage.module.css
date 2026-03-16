@@ -1,0 +1,296 @@
+.page {
+  animation: fadeIn 0.3s ease-out;
+}
+
+.header {
+  margin-bottom: 24px;
+}
+
+.title {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin-bottom: 6px;
+}
+
+.subtitle {
+  font-size: 15px;
+  color: var(--color-text-muted);
+}
+
+/* Stats Grid */
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.statCard {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+}
+
+.statIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-md);
+}
+
+.statIcon.primary {
+  background: var(--color-accent-glow);
+  color: var(--color-accent-secondary);
+}
+
+.statIcon.success {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.statIcon.info {
+  background: var(--color-info-bg);
+  color: var(--color-info);
+}
+
+.statIcon.warning {
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.statInfo {
+  display: flex;
+  flex-direction: column;
+}
+
+.statValue {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.statLabel {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+/* Charts Grid */
+.chartsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+
+/* Progress List */
+.progressList {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.progressItem {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.progressHeader {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+}
+
+.progressName {
+  color: var(--color-text-primary);
+  font-weight: 500;
+}
+
+.progressPercent {
+  color: var(--color-text-muted);
+}
+
+.progressBar {
+  height: 8px;
+  background: var(--color-bg-tertiary);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  transition: width var(--transition-base);
+}
+
+/* Activity List */
+.activityList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.activityItem {
+  display: grid;
+  grid-template-columns: 60px 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.activityItem:last-child {
+  border-bottom: none;
+}
+
+.activityDate {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.activityCourse {
+  font-size: 14px;
+  color: var(--color-text-primary);
+  font-weight: 500;
+}
+
+.activityResult {
+  font-size: 13px;
+  color: var(--color-success);
+  font-weight: 500;
+}
+
+/* Streak */
+.streakInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.streakCurrent {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.streakIcon {
+  color: var(--color-warning);
+}
+
+.streakValue {
+  display: block;
+  font-size: 36px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  line-height: 1;
+}
+
+.streakLabel {
+  display: block;
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.streakBest {
+  font-size: 14px;
+  color: var(--color-text-muted);
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+
+.streakBest strong {
+  color: var(--color-accent-secondary);
+}
+
+/* Top List */
+.topList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.topItem {
+  display: grid;
+  grid-template-columns: 40px 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.topItem:last-child {
+  border-bottom: none;
+}
+
+.topRank {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-accent-secondary);
+}
+
+.topName {
+  font-size: 14px;
+  color: var(--color-text-primary);
+}
+
+.topTests {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+/* Metrics Grid */
+.metricsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+
+.metricItem {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  background: var(--color-bg-tertiary);
+  border-radius: var(--radius-md);
+}
+
+.metricLabel {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.metricValue {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (max-width: 1200px) {
+  .statsGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .chartsGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .statsGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+
+
+
+
