@@ -31,10 +31,13 @@ const Navbar: React.FC = () => {
           <Link to="/courses" className={styles.navLink}>
             Курсы
           </Link>
+          <Link to="/groups" className={styles.navLink}>
+            Группы
+          </Link>
           {user?.role === UserRole.TEACHER && (
             <>
               <Link to="/analytics" className={styles.navLink}>
-                📊 Аналитика
+                Аналитика
               </Link>
               <Link to="/create-course" className={styles.navLink}>
                 Создать курс
@@ -43,7 +46,7 @@ const Navbar: React.FC = () => {
           )}
           {user?.role === UserRole.ADMIN && (
             <Link to="/admin" className={styles.navLink}>
-              ⚙️ Админ
+              Админ
             </Link>
           )}
         </div>

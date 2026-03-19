@@ -16,6 +16,18 @@ export enum CourseStatus {
   ARCHIVED = 'ARCHIVED',
 }
 
+export enum EnrollmentType {
+  OPEN = 'OPEN',
+  BY_REQUEST = 'BY_REQUEST',
+  CLOSED = 'CLOSED',
+}
+
+export enum EnrollmentRequestStatus {
+  PENDING = 'PENDING',
+  APPROVED = 'APPROVED',
+  REJECTED = 'REJECTED',
+}
+
 export enum TestStatus {
   DRAFT = 'DRAFT',
   PUBLISHED = 'PUBLISHED',
@@ -30,11 +42,66 @@ export interface User {
   createdAt: string;
 }
 
+export interface CourseCoAuthor {
+  id: string;
+  userId: string;
+  canManageModules: boolean;
+  canManageLessons: boolean;
+  canManageTests: boolean;
+  canManageAssignments: boolean;
+  canEnrollStudents: boolean;
+  fullAccess: boolean;
+  createdAt: string;
+  user: { id: string; firstName: string; lastName: string; email: string };
+}
+
+export interface EnrollmentRequest {
+  id: string;
+  status: EnrollmentRequestStatus;
+  createdAt: string;
+  reviewedAt?: string;
+  user: { id: string; firstName: string; lastName: string; email: string };
+}
+
+export interface CourseInvitation {
+  id: string;
+  token: string;
+  isUsed: boolean;
+  createdAt: string;
+  usedBy?: { id: string; firstName: string; lastName: string } | null;
+}
+
+export interface Group {
+  id: string;
+  name: string;
+  description?: string;
+  createdAt: string;
+  creator?: { id: string; firstName: string; lastName: string };
+  members?: GroupMember[];
+  _count?: { members: number };
+}
+
+export interface GroupMember {
+  id: string;
+  addedAt: string;
+  user: { id: string; firstName: string; lastName: string; email: string; role: string };
+}
+
+export interface CoAuthorPermissions {
+  canManageModules: boolean;
+  canManageLessons: boolean;
+  canManageTests: boolean;
+  canManageAssignments: boolean;
+  canEnrollStudents: boolean;
+  fullAccess: boolean;
+}
+
 export interface Course {
   id: string;
   title: string;
   description?: string;
   status: CourseStatus;
+  enrollmentType?: EnrollmentType;
   createdAt: string;
   updatedAt: string;
   creator: {
@@ -43,8 +110,12 @@ export interface Course {
     lastName: string;
   };
   modules?: Module[];
+  coAuthors?: CourseCoAuthor[];
   isOwner?: boolean;
   isEnrolled?: boolean;
+  isCoAuthor?: boolean;
+  coAuthorPermissions?: CoAuthorPermissions | null;
+  enrollmentRequestStatus?: string | null;
   _count?: {
     enrollments: number;
     modules?: number;

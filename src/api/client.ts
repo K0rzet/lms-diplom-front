@@ -1,5 +1,9 @@
 import axios from 'axios';
-import type { AuthResponse, LoginRequest, RegisterRequest, User, Course, TestAttempt, ChatMessage, Assignment, AssignmentSubmission, TestAttemptSummary } from '../types';
+import type {
+  AuthResponse, LoginRequest, RegisterRequest, User, Course, TestAttempt, ChatMessage,
+  Assignment, AssignmentSubmission, TestAttemptSummary,
+  CourseCoAuthor, EnrollmentRequest, CourseInvitation, Group, GroupMember,
+} from '../types';
 
 const API_BASE_URL = '/api';
 
@@ -52,9 +56,9 @@ export const coursesApi = {
   },
   getById: (id: string) =>
     apiClient.get<Course>(`/courses/${id}`),
-  create: (data: { title: string; description?: string }) =>
+  create: (data: { title: string; description?: string; enrollmentType?: string }) =>
     apiClient.post<Course>('/courses', data),
-  update: (id: string, data: { title?: string; description?: string }) =>
+  update: (id: string, data: { title?: string; description?: string; enrollmentType?: string }) =>
     apiClient.patch<Course>(`/courses/${id}`, data),
   updateStatus: (id: string, status: string) =>
     apiClient.patch<Course>(`/courses/${id}/status`, { status }),
@@ -62,6 +66,42 @@ export const coursesApi = {
     apiClient.delete(`/courses/${id}`),
   enroll: (courseId: string) =>
     apiClient.post(`/courses/${courseId}/enroll`),
+  enrollStudent: (courseId: string, data: { email?: string; userId?: string }) =>
+    apiClient.post(`/courses/${courseId}/enroll-student`, data),
+  enrollGroup: (courseId: string, groupId: string) =>
+    apiClient.post(`/courses/${courseId}/enroll-group`, { groupId }),
+
+  getEnrollmentRequests: (courseId: string) =>
+    apiClient.get<EnrollmentRequest[]>(`/courses/${courseId}/enrollment-requests`),
+  approveRequest: (requestId: string) =>
+    apiClient.patch(`/courses/enrollment-requests/${requestId}/approve`),
+  rejectRequest: (requestId: string) =>
+    apiClient.patch(`/courses/enrollment-requests/${requestId}/reject`),
+
+  addCoAuthor: (courseId: string, data: { email: string; canManageModules?: boolean; canManageLessons?: boolean; canManageTests?: boolean; canManageAssignments?: boolean; canEnrollStudents?: boolean; fullAccess?: boolean }) =>
+    apiClient.post<CourseCoAuthor>(`/courses/${courseId}/co-authors`, data),
+  getCoAuthors: (courseId: string) =>
+    apiClient.get<CourseCoAuthor[]>(`/courses/${courseId}/co-authors`),
+  updateCoAuthor: (coAuthorId: string, data: Record<string, boolean>) =>
+    apiClient.patch<CourseCoAuthor>(`/courses/co-authors/${coAuthorId}`, data),
+  removeCoAuthor: (coAuthorId: string) =>
+    apiClient.delete(`/courses/co-authors/${coAuthorId}`),
+
+  createInvitation: (courseId: string) =>
+    apiClient.post<CourseInvitation>(`/courses/${courseId}/invitations`),
+  getInvitations: (courseId: string) =>
+    apiClient.get<CourseInvitation[]>(`/courses/${courseId}/invitations`),
+  deleteInvitation: (invitationId: string) =>
+    apiClient.delete(`/courses/invitations/${invitationId}`),
+  getInvitationInfo: (token: string) =>
+    apiClient.get(`/courses/invitations/by-token/${token}`),
+  acceptInvitation: (token: string) =>
+    apiClient.post(`/courses/invitations/by-token/${token}/accept`),
+  declineInvitation: (token: string) =>
+    apiClient.post(`/courses/invitations/by-token/${token}/decline`),
+
+  searchUsers: (query: string) =>
+    apiClient.get<{ id: string; email: string; firstName: string; lastName: string; role: string }[]>(`/courses/search-users?q=${encodeURIComponent(query)}`),
 
   createModule: (courseId: string, data: { title: string; description?: string; order: number }) =>
     apiClient.post(`/courses/${courseId}/modules`, data),
@@ -81,6 +121,23 @@ export const coursesApi = {
     apiClient.get(`/courses/lessons/${lessonId}`),
   completeLesson: (lessonId: string) =>
     apiClient.post(`/courses/lessons/${lessonId}/complete`),
+};
+
+export const groupsApi = {
+  getAll: () =>
+    apiClient.get<Group[]>('/groups'),
+  getById: (id: string) =>
+    apiClient.get<Group>(`/groups/${id}`),
+  create: (data: { name: string; description?: string }) =>
+    apiClient.post<Group>('/groups', data),
+  update: (id: string, data: { name?: string; description?: string }) =>
+    apiClient.patch<Group>(`/groups/${id}`, data),
+  delete: (id: string) =>
+    apiClient.delete(`/groups/${id}`),
+  addMember: (groupId: string, email: string) =>
+    apiClient.post<GroupMember>(`/groups/${groupId}/members`, { email }),
+  removeMember: (groupId: string, userId: string) =>
+    apiClient.delete(`/groups/${groupId}/members/${userId}`),
 };
 
 export const testsApi = {

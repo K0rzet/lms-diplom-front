@@ -1,27 +1,31 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { UserRole } from '../types';
+import { UserRole, EnrollmentType } from '../types';
 import { coursesApi } from '../api/client';
 import styles from './CreateCoursePage.module.css';
 
+const ENROLLMENT_LABELS: Record<string, { label: string; desc: string }> = {
+  OPEN: { label: 'Открытая запись', desc: 'Любой студент может записаться' },
+  BY_REQUEST: { label: 'По запросу', desc: 'Студент отправляет запрос, преподаватель одобряет' },
+  CLOSED: { label: 'Закрытая', desc: 'Только по приглашению или записи от преподавателя' },
+};
+
 const CreateCoursePage: React.FC = () => {
-  const [formData, setFormData] = useState({ title: '', description: '' });
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [enrollmentType, setEnrollmentType] = useState<EnrollmentType>(EnrollmentType.OPEN);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const { user } = useAuth();
   const navigate = useNavigate();
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setIsLoading(true);
     try {
-      const response = await coursesApi.create(formData);
+      const response = await coursesApi.create({ title, description, enrollmentType });
       navigate(`/courses/${response.data.id}`);
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
@@ -55,17 +59,42 @@ const CreateCoursePage: React.FC = () => {
 
           <div className={styles.field}>
             <label htmlFor="title" className={styles.label}>Название курса *</label>
-            <input type="text" id="title" name="title" value={formData.title} onChange={handleChange} className={styles.input} required placeholder="Введите название курса" />
+            <input type="text" id="title" value={title} onChange={e => setTitle(e.target.value)} className={styles.input} required placeholder="Введите название курса" />
           </div>
 
           <div className={styles.field}>
             <label htmlFor="description" className={styles.label}>Описание курса</label>
-            <textarea id="description" name="description" value={formData.description} onChange={handleChange} className={styles.textarea} rows={6} placeholder="Опишите содержание курса, цели обучения и требования к студентам" />
+            <textarea id="description" value={description} onChange={e => setDescription(e.target.value)} className={styles.textarea} rows={6} placeholder="Опишите содержание курса, цели обучения и требования к студентам" />
+          </div>
+
+          <div className={styles.field}>
+            <label className={styles.label}>Тип записи на курс</label>
+            <div className={styles.enrollmentTypes} role="radiogroup" aria-label="Тип записи на курс">
+              {Object.entries(ENROLLMENT_LABELS).map(([key, { label, desc }]) => (
+                <label
+                  key={key}
+                  className={`${styles.enrollmentOption} ${enrollmentType === key ? styles.enrollmentOptionActive : ''}`}
+                >
+                  <input
+                    type="radio"
+                    name="enrollmentType"
+                    value={key}
+                    checked={enrollmentType === key}
+                    onChange={() => setEnrollmentType(key as EnrollmentType)}
+                    className={styles.radioInput}
+                  />
+                  <div className={styles.enrollmentContent}>
+                    <span className={styles.enrollmentLabel}>{label}</span>
+                    <span className={styles.enrollmentDesc}>{desc}</span>
+                  </div>
+                </label>
+              ))}
+            </div>
           </div>
 
           <div className={styles.actions}>
             <button type="button" onClick={() => navigate('/courses')} className={styles.cancelBtn}>Отмена</button>
-            <button type="submit" disabled={isLoading || !formData.title.trim()} className={styles.submitBtn}>
+            <button type="submit" disabled={isLoading || !title.trim()} className={styles.submitBtn}>
               {isLoading ? 'Создание...' : 'Создать курс'}
             </button>
           </div>

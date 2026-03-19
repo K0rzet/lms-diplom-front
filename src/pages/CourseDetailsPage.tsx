@@ -1,16 +1,37 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { UserRole, CourseStatus, AssignmentResponseType, type Course, type Module as ModuleType } from '../types';
-import { coursesApi, testsApi, uploadsApi, aiApi, assignmentsApi } from '../api/client';
+import {
+  UserRole, CourseStatus, EnrollmentType, AssignmentResponseType,
+  type Course, type Module as ModuleType, type CourseCoAuthor, type EnrollmentRequest, type CourseInvitation, type Group,
+} from '../types';
+import { coursesApi, testsApi, uploadsApi, aiApi, assignmentsApi, groupsApi } from '../api/client';
 import RichTextEditor from '../components/RichTextEditor';
 import styles from './CourseDetailsPage.module.css';
 
 const STATUS_LABELS: Record<string, string> = {
-  DRAFT: 'Черновик',
-  PUBLISHED: 'Опубликован',
-  ARCHIVED: 'В архиве',
+  DRAFT: 'Черновик', PUBLISHED: 'Опубликован', ARCHIVED: 'В архиве',
 };
+const ENROLLMENT_TYPE_LABELS: Record<string, string> = {
+  OPEN: 'Открытая запись', BY_REQUEST: 'По запросу', CLOSED: 'Закрытая',
+};
+
+const ENROLLMENT_PRIVACY_OPTIONS: Record<string, { label: string; desc: string }> = {
+  OPEN: { label: 'Открытая запись', desc: 'Любой студент может записаться' },
+  BY_REQUEST: { label: 'По запросу', desc: 'Студент отправляет запрос, вы одобряете' },
+  CLOSED: { label: 'Закрытая', desc: 'Только по приглашению или вашей записью' },
+};
+
+const COAUTHOR_PERM_HINTS: Record<string, { title: string; hint: string }> = {
+  fullAccess: { title: 'Все права', hint: 'Полный доступ ко всем действиям с курсом' },
+  canManageModules: { title: 'Модули', hint: 'Создание и редактирование модулей' },
+  canManageLessons: { title: 'Уроки', hint: 'Создание и редактирование уроков' },
+  canManageTests: { title: 'Тесты', hint: 'Создание и настройка тестов' },
+  canManageAssignments: { title: 'Задания', hint: 'Создание и проверка заданий' },
+  canEnrollStudents: { title: 'Запись студентов', hint: 'Приглашения, запросы и группы' },
+};
+
+type ManageTab = 'content' | 'coauthors' | 'requests' | 'invitations' | 'enroll';
 
 const CourseDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -20,10 +41,12 @@ const CourseDetailsPage: React.FC = () => {
   const [course, setCourse] = useState<Course | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  const [activeTab, setActiveTab] = useState<ManageTab>('content');
 
   const [isEditingCourse, setIsEditingCourse] = useState(false);
   const [editTitle, setEditTitle] = useState('');
   const [editDescription, setEditDescription] = useState('');
+  const [editEnrollmentType, setEditEnrollmentType] = useState<EnrollmentType>(EnrollmentType.OPEN);
 
   const [showModuleForm, setShowModuleForm] = useState(false);
   const [moduleTitle, setModuleTitle] = useState('');
@@ -45,11 +68,33 @@ const CourseDetailsPage: React.FC = () => {
   const [actionLoading, setActionLoading] = useState('');
   const [aiGenerating, setAiGenerating] = useState(false);
 
-  const isTeacher = user?.role === UserRole.TEACHER;
+  // Co-authors
+  const [coAuthorEmail, setCoAuthorEmail] = useState('');
+  const [coAuthorPerms, setCoAuthorPerms] = useState({ canManageModules: false, canManageLessons: false, canManageTests: false, canManageAssignments: false, canEnrollStudents: false, fullAccess: false });
+
+  // Enrollment requests
+  const [requests, setRequests] = useState<EnrollmentRequest[]>([]);
+
+  // Invitations
+  const [invitations, setInvitations] = useState<CourseInvitation[]>([]);
+
+  // Enroll student
+  const [enrollEmail, setEnrollEmail] = useState('');
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [selectedGroup, setSelectedGroup] = useState('');
+
   const isAdmin = user?.role === UserRole.ADMIN;
   const isOwner = course?.isOwner ?? false;
   const isEnrolled = course?.isEnrolled ?? false;
-  const canManage = isOwner || isAdmin;
+  const isCoAuthor = course?.isCoAuthor ?? false;
+  const perms = course?.coAuthorPermissions;
+
+  const canManage = isOwner || isAdmin || isCoAuthor;
+  const canManageModulesP = isOwner || isAdmin || (perms?.fullAccess || perms?.canManageModules) === true;
+  const canManageLessonsP = isOwner || isAdmin || (perms?.fullAccess || perms?.canManageLessons) === true;
+  const canManageTestsP = isOwner || isAdmin || (perms?.fullAccess || perms?.canManageTests) === true;
+  const canManageAssignmentsP = isOwner || isAdmin || (perms?.fullAccess || perms?.canManageAssignments) === true;
+  const canEnrollStudentsP = isOwner || isAdmin || (perms?.fullAccess || perms?.canEnrollStudents) === true;
 
   const fetchCourse = useCallback(async () => {
     if (!id) return;
@@ -58,6 +103,7 @@ const CourseDetailsPage: React.FC = () => {
       setCourse(response.data);
       setEditTitle(response.data.title);
       setEditDescription(response.data.description || '');
+      setEditEnrollmentType((response.data.enrollmentType as EnrollmentType) || EnrollmentType.OPEN);
     } catch {
       setError('Курс не найден');
     } finally {
@@ -67,11 +113,43 @@ const CourseDetailsPage: React.FC = () => {
 
   useEffect(() => { fetchCourse(); }, [fetchCourse]);
 
+  const loadRequests = useCallback(async () => {
+    if (!id || !canEnrollStudentsP) return;
+    try {
+      const r = await coursesApi.getEnrollmentRequests(id);
+      setRequests(r.data);
+    } catch { /* ignore */ }
+  }, [id, canEnrollStudentsP]);
+
+  const loadInvitations = useCallback(async () => {
+    if (!id || !canEnrollStudentsP) return;
+    try {
+      const r = await coursesApi.getInvitations(id);
+      setInvitations(r.data);
+    } catch { /* ignore */ }
+  }, [id, canEnrollStudentsP]);
+
+  const loadGroups = useCallback(async () => {
+    if (user?.role === UserRole.TEACHER || user?.role === UserRole.ADMIN) {
+      try {
+        const r = await groupsApi.getAll();
+        setGroups(r.data);
+      } catch { /* ignore */ }
+    }
+  }, [user?.role]);
+
+  useEffect(() => {
+    if (activeTab === 'requests') loadRequests();
+    if (activeTab === 'invitations') loadInvitations();
+    if (activeTab === 'enroll') loadGroups();
+  }, [activeTab, loadRequests, loadInvitations, loadGroups]);
+
+  // Course actions
   const handleUpdateCourse = async () => {
     if (!id || !editTitle.trim()) return;
     setActionLoading('course');
     try {
-      await coursesApi.update(id, { title: editTitle, description: editDescription });
+      await coursesApi.update(id, { title: editTitle, description: editDescription, enrollmentType: editEnrollmentType });
       setIsEditingCourse(false);
       await fetchCourse();
     } catch { setError('Ошибка обновления курса'); }
@@ -81,21 +159,15 @@ const CourseDetailsPage: React.FC = () => {
   const handleUpdateStatus = async (status: CourseStatus) => {
     if (!id) return;
     setActionLoading('status');
-    try {
-      await coursesApi.updateStatus(id, status);
-      await fetchCourse();
-    } catch { setError('Ошибка смены статуса'); }
-    finally { setActionLoading(''); }
+    try { await coursesApi.updateStatus(id, status); await fetchCourse(); }
+    catch { setError('Ошибка смены статуса'); } finally { setActionLoading(''); }
   };
 
   const handleDeleteCourse = async () => {
     if (!id || !confirm('Удалить курс? Это действие необратимо.')) return;
     setActionLoading('delete');
-    try {
-      await coursesApi.delete(id);
-      navigate('/courses');
-    } catch { setError('Ошибка удаления'); }
-    finally { setActionLoading(''); }
+    try { await coursesApi.delete(id); navigate('/courses'); }
+    catch { setError('Ошибка удаления'); } finally { setActionLoading(''); }
   };
 
   const handleEnroll = async () => {
@@ -110,6 +182,7 @@ const CourseDetailsPage: React.FC = () => {
     } finally { setIsEnrolling(false); }
   };
 
+  // Module/Lesson/Test/Assignment CRUD
   const handleAddModule = async () => {
     if (!id || !moduleTitle.trim()) return;
     setActionLoading('module');
@@ -118,16 +191,14 @@ const CourseDetailsPage: React.FC = () => {
       await coursesApi.createModule(id, { title: moduleTitle, description: moduleDescription, order });
       setModuleTitle(''); setModuleDescription(''); setShowModuleForm(false);
       await fetchCourse();
-    } catch { setError('Ошибка создания модуля'); }
-    finally { setActionLoading(''); }
+    } catch { setError('Ошибка создания модуля'); } finally { setActionLoading(''); }
   };
 
   const handleDeleteModule = async (moduleId: string) => {
     if (!confirm('Удалить модуль и все его уроки?')) return;
     setActionLoading(moduleId);
     try { await coursesApi.deleteModule(moduleId); await fetchCourse(); }
-    catch { setError('Ошибка удаления модуля'); }
-    finally { setActionLoading(''); }
+    catch { setError('Ошибка удаления модуля'); } finally { setActionLoading(''); }
   };
 
   const handleAddLesson = async (moduleId: string) => {
@@ -139,16 +210,14 @@ const CourseDetailsPage: React.FC = () => {
       await coursesApi.createLesson(moduleId, { title: lessonTitle, content: lessonContent, order });
       setLessonTitle(''); setLessonContent(''); setShowLessonForm(null);
       await fetchCourse();
-    } catch { setError('Ошибка создания урока'); }
-    finally { setActionLoading(''); }
+    } catch { setError('Ошибка создания урока'); } finally { setActionLoading(''); }
   };
 
   const handleDeleteLesson = async (lessonId: string) => {
     if (!confirm('Удалить урок?')) return;
     setActionLoading(lessonId);
     try { await coursesApi.deleteLesson(lessonId); await fetchCourse(); }
-    catch { setError('Ошибка удаления урока'); }
-    finally { setActionLoading(''); }
+    catch { setError('Ошибка удаления урока'); } finally { setActionLoading(''); }
   };
 
   const handleImageUpload = useCallback(async (file: File): Promise<string> => {
@@ -162,8 +231,7 @@ const CourseDetailsPage: React.FC = () => {
     try {
       const res = await aiApi.generateLessonContent(lessonTitle);
       setLessonContent(res.data.content);
-    } catch { setError('Ошибка генерации контента AI'); }
-    finally { setAiGenerating(false); }
+    } catch { setError('Ошибка генерации контента AI'); } finally { setAiGenerating(false); }
   };
 
   const handleAddAssignment = async (moduleId: string) => {
@@ -175,16 +243,14 @@ const CourseDetailsPage: React.FC = () => {
       await assignmentsApi.create(moduleId, { title: assignmentTitle, description: assignmentDescription, responseType: assignmentType, order });
       setAssignmentTitle(''); setAssignmentDescription(''); setShowAssignmentForm(null);
       await fetchCourse();
-    } catch { setError('Ошибка создания задания'); }
-    finally { setActionLoading(''); }
+    } catch { setError('Ошибка создания задания'); } finally { setActionLoading(''); }
   };
 
   const handleDeleteAssignment = async (assignmentId: string) => {
     if (!confirm('Удалить задание?')) return;
     setActionLoading(assignmentId);
     try { await assignmentsApi.delete(assignmentId); await fetchCourse(); }
-    catch { setError('Ошибка удаления задания'); }
-    finally { setActionLoading(''); }
+    catch { setError('Ошибка удаления задания'); } finally { setActionLoading(''); }
   };
 
   const handleAddTest = async (lessonId: string) => {
@@ -194,8 +260,90 @@ const CourseDetailsPage: React.FC = () => {
       const res = await testsApi.create(lessonId, { title: testTitle });
       setTestTitle(''); setShowTestForm(null);
       navigate(`/tests/${res.data.id}/questions`);
-    } catch { setError('Ошибка создания теста'); }
-    finally { setActionLoading(''); }
+    } catch { setError('Ошибка создания теста'); } finally { setActionLoading(''); }
+  };
+
+  // Co-author actions
+  const handleAddCoAuthor = async () => {
+    if (!id || !coAuthorEmail.trim()) return;
+    setActionLoading('coauthor');
+    try {
+      await coursesApi.addCoAuthor(id, { email: coAuthorEmail, ...coAuthorPerms });
+      setCoAuthorEmail('');
+      setCoAuthorPerms({ canManageModules: false, canManageLessons: false, canManageTests: false, canManageAssignments: false, canEnrollStudents: false, fullAccess: false });
+      await fetchCourse();
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      setError(msg || 'Ошибка добавления соавтора');
+    } finally { setActionLoading(''); }
+  };
+
+  const handleRemoveCoAuthor = async (caId: string) => {
+    if (!confirm('Удалить соавтора?')) return;
+    setActionLoading(caId);
+    try { await coursesApi.removeCoAuthor(caId); await fetchCourse(); }
+    catch { setError('Ошибка удаления соавтора'); } finally { setActionLoading(''); }
+  };
+
+  // Enrollment request actions
+  const handleApproveRequest = async (reqId: string) => {
+    setActionLoading(reqId);
+    try { await coursesApi.approveRequest(reqId); await loadRequests(); }
+    catch { setError('Ошибка одобрения'); } finally { setActionLoading(''); }
+  };
+
+  const handleRejectRequest = async (reqId: string) => {
+    setActionLoading(reqId);
+    try { await coursesApi.rejectRequest(reqId); await loadRequests(); }
+    catch { setError('Ошибка отклонения'); } finally { setActionLoading(''); }
+  };
+
+  // Invitation actions
+  const handleCreateInvitation = async () => {
+    if (!id) return;
+    setActionLoading('invitation');
+    try { await coursesApi.createInvitation(id); await loadInvitations(); }
+    catch { setError('Ошибка создания приглашения'); } finally { setActionLoading(''); }
+  };
+
+  const handleDeleteInvitation = async (invId: string) => {
+    setActionLoading(invId);
+    try { await coursesApi.deleteInvitation(invId); await loadInvitations(); }
+    catch { setError('Ошибка удаления'); } finally { setActionLoading(''); }
+  };
+
+  const copyInviteLink = (token: string) => {
+    const link = `${window.location.origin}/invitations/${token}`;
+    navigator.clipboard.writeText(link);
+  };
+
+  // Enroll student directly
+  const handleEnrollStudent = async () => {
+    if (!id || !enrollEmail.trim()) return;
+    setActionLoading('enrollStudent');
+    try {
+      await coursesApi.enrollStudent(id, { email: enrollEmail });
+      setEnrollEmail('');
+      await fetchCourse();
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      setError(msg || 'Ошибка записи студента');
+    } finally { setActionLoading(''); }
+  };
+
+  const handleEnrollGroup = async () => {
+    if (!id || !selectedGroup) return;
+    setActionLoading('enrollGroup');
+    try {
+      const res = await coursesApi.enrollGroup(id, selectedGroup);
+      setSelectedGroup('');
+      setError('');
+      alert(`Записано: ${res.data.enrolled} из ${res.data.total} участников`);
+      await fetchCourse();
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      setError(msg || 'Ошибка записи группы');
+    } finally { setActionLoading(''); }
   };
 
   if (isLoading) {
@@ -214,10 +362,13 @@ const CourseDetailsPage: React.FC = () => {
 
   if (!course) return null;
 
+  const pendingRequests = requests.filter(r => r.status === 'PENDING');
+
   return (
     <div className={styles.container}>
       {error && <div className={styles.errorBanner}>{error}<button onClick={() => setError('')}>x</button></div>}
 
+      {/* Header */}
       <div className={styles.header}>
         <div className={styles.breadcrumb}>
           <button onClick={() => navigate('/courses')} className={styles.breadcrumbLink}>Курсы</button>
@@ -226,10 +377,31 @@ const CourseDetailsPage: React.FC = () => {
         </div>
 
         <div className={styles.titleRow}>
-          {isEditingCourse && canManage ? (
+          {isEditingCourse && (isOwner || isAdmin) ? (
             <div className={styles.inlineForm}>
               <input value={editTitle} onChange={e => setEditTitle(e.target.value)} className={styles.inlineInput} placeholder="Название курса" />
               <textarea value={editDescription} onChange={e => setEditDescription(e.target.value)} className={styles.inlineTextarea} placeholder="Описание курса" rows={3} />
+              <p className={styles.privacyFieldLabel}>Тип записи на курс</p>
+              <div className={styles.privacyRadioGroup} role="radiogroup" aria-label="Тип записи на курс">
+                {Object.entries(ENROLLMENT_PRIVACY_OPTIONS).map(([key, { label, desc }]) => (
+                  <label
+                    key={key}
+                    className={`${styles.privacyOption} ${editEnrollmentType === key ? styles.privacyOptionActive : ''}`}
+                  >
+                    <input
+                      type="radio"
+                      name="editEnrollmentType"
+                      checked={editEnrollmentType === key}
+                      onChange={() => setEditEnrollmentType(key as EnrollmentType)}
+                      className={styles.privacyRadio}
+                    />
+                    <div className={styles.privacyOptionText}>
+                      <span className={styles.privacyOptionTitle}>{label}</span>
+                      <span className={styles.privacyOptionDesc}>{desc}</span>
+                    </div>
+                  </label>
+                ))}
+              </div>
               <div className={styles.inlineActions}>
                 <button onClick={handleUpdateCourse} disabled={actionLoading === 'course'} className={styles.saveBtn}>Сохранить</button>
                 <button onClick={() => { setIsEditingCourse(false); setEditTitle(course.title); setEditDescription(course.description || ''); }} className={styles.cancelBtn}>Отмена</button>
@@ -250,9 +422,10 @@ const CourseDetailsPage: React.FC = () => {
         <div className={styles.meta}>
           <span className={styles.metaItem}>Преподаватель: {course.creator.firstName} {course.creator.lastName}</span>
           {course._count && <span className={styles.metaItem}>{course._count.enrollments} студентов</span>}
+          <span className={styles.metaItem}>Запись: {ENROLLMENT_TYPE_LABELS[course.enrollmentType || 'OPEN']}</span>
         </div>
 
-        {canManage && (
+        {(isOwner || isAdmin) && (
           <div className={styles.ownerActions}>
             {!isEditingCourse && (
               <button onClick={() => setIsEditingCourse(true)} className={styles.actionBtn}>Редактировать</button>
@@ -275,181 +448,406 @@ const CourseDetailsPage: React.FC = () => {
 
         {!canManage && !isEnrolled && user?.role === UserRole.STUDENT && course.status === CourseStatus.PUBLISHED && (
           <div className={styles.enrollSection}>
-            <button onClick={handleEnroll} disabled={isEnrolling} className={styles.enrollBtn}>
-              {isEnrolling ? 'Запись...' : 'Записаться на курс'}
-            </button>
+            {course.enrollmentType === EnrollmentType.CLOSED ? (
+              <div className={styles.closedBadge}>Запись на этот курс закрыта (только по приглашению)</div>
+            ) : course.enrollmentRequestStatus === 'PENDING' ? (
+              <div className={styles.pendingBadge}>Ваш запрос на запись отправлен и ожидает рассмотрения</div>
+            ) : course.enrollmentRequestStatus === 'REJECTED' ? (
+              <div className={styles.rejectedBadge}>Ваш запрос был отклонён.
+                <button onClick={handleEnroll} disabled={isEnrolling} className={styles.enrollBtn}>Отправить повторно</button>
+              </div>
+            ) : (
+              <button onClick={handleEnroll} disabled={isEnrolling} className={styles.enrollBtn}>
+                {isEnrolling ? 'Запись...' : course.enrollmentType === EnrollmentType.BY_REQUEST ? 'Отправить запрос на запись' : 'Записаться на курс'}
+              </button>
+            )}
           </div>
         )}
 
         {isEnrolled && <div className={styles.enrolledBadge}>Вы записаны на этот курс</div>}
       </div>
 
-      <div className={styles.content}>
-        <div className={styles.sectionHeader}>
-          <h2 className={styles.sectionTitle}>Модули курса</h2>
-          {canManage && (
-            <button onClick={() => setShowModuleForm(!showModuleForm)} className={styles.addBtn}>
-              {showModuleForm ? 'Отмена' : '+ Добавить модуль'}
+      {/* Management Tabs */}
+      {canManage && (
+        <div className={styles.tabs}>
+          <button className={`${styles.tab} ${activeTab === 'content' ? styles.tabActive : ''}`} onClick={() => setActiveTab('content')}>Содержание</button>
+          {(isOwner || isAdmin) && (
+            <button className={`${styles.tab} ${activeTab === 'coauthors' ? styles.tabActive : ''}`} onClick={() => setActiveTab('coauthors')}>
+              Соавторы {course.coAuthors && course.coAuthors.length > 0 ? `(${course.coAuthors.length})` : ''}
             </button>
           )}
+          {canEnrollStudentsP && course.enrollmentType === EnrollmentType.BY_REQUEST && (
+            <button className={`${styles.tab} ${activeTab === 'requests' ? styles.tabActive : ''}`} onClick={() => setActiveTab('requests')}>
+              Запросы {pendingRequests.length > 0 ? `(${pendingRequests.length})` : ''}
+            </button>
+          )}
+          {canEnrollStudentsP && (
+            <button className={`${styles.tab} ${activeTab === 'invitations' ? styles.tabActive : ''}`} onClick={() => setActiveTab('invitations')}>Приглашения</button>
+          )}
+          {canEnrollStudentsP && (
+            <button className={`${styles.tab} ${activeTab === 'enroll' ? styles.tabActive : ''}`} onClick={() => setActiveTab('enroll')}>Запись студентов</button>
+          )}
         </div>
+      )}
 
-        {showModuleForm && canManage && (
+      {/* Tab: Co-authors */}
+      {activeTab === 'coauthors' && (isOwner || isAdmin) && (
+        <div className={styles.content}>
+          <h2 className={styles.sectionTitle}>Соавторы курса</h2>
           <div className={styles.inlineFormCard}>
-            <input value={moduleTitle} onChange={e => setModuleTitle(e.target.value)} className={styles.inlineInput} placeholder="Название модуля" />
-            <textarea value={moduleDescription} onChange={e => setModuleDescription(e.target.value)} className={styles.inlineTextarea} placeholder="Описание (необязательно)" rows={2} />
-            <button onClick={handleAddModule} disabled={!moduleTitle.trim() || actionLoading === 'module'} className={styles.saveBtn}>Создать модуль</button>
+            <input value={coAuthorEmail} onChange={e => setCoAuthorEmail(e.target.value)} className={styles.inlineInput} placeholder="Email преподавателя" />
+            <p className={styles.permSectionLabel}>Права соавтора</p>
+            <div className={styles.permGrid}>
+              <label
+                className={`${styles.permCard} ${styles.permCardFull} ${coAuthorPerms.fullAccess ? styles.permCardActive : ''}`}
+              >
+                <input
+                  type="checkbox"
+                  className={styles.permCheckbox}
+                  checked={coAuthorPerms.fullAccess}
+                  onChange={e => setCoAuthorPerms({ ...coAuthorPerms, fullAccess: e.target.checked })}
+                />
+                <span className={styles.permCardBody}>
+                  <span className={styles.permCardTitle}>{COAUTHOR_PERM_HINTS.fullAccess.title}</span>
+                  <span className={styles.permCardHint}>{COAUTHOR_PERM_HINTS.fullAccess.hint}</span>
+                </span>
+              </label>
+              {!coAuthorPerms.fullAccess && (
+                <>
+                  {(['canManageModules', 'canManageLessons', 'canManageTests', 'canManageAssignments', 'canEnrollStudents'] as const).map((key) => {
+                    const meta = COAUTHOR_PERM_HINTS[key];
+                    return (
+                      <label
+                        key={key}
+                        className={`${styles.permCard} ${coAuthorPerms[key] ? styles.permCardActive : ''}`}
+                      >
+                        <input
+                          type="checkbox"
+                          className={styles.permCheckbox}
+                          checked={coAuthorPerms[key]}
+                          onChange={e => setCoAuthorPerms({ ...coAuthorPerms, [key]: e.target.checked })}
+                        />
+                        <span className={styles.permCardBody}>
+                          <span className={styles.permCardTitle}>{meta.title}</span>
+                          <span className={styles.permCardHint}>{meta.hint}</span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </>
+              )}
+            </div>
+            <button onClick={handleAddCoAuthor} disabled={!coAuthorEmail.trim() || actionLoading === 'coauthor'} className={styles.saveBtn}>Добавить соавтора</button>
           </div>
-        )}
 
-        {course.modules && course.modules.length > 0 ? (
-          <div className={styles.modules}>
-            {course.modules.map((module: ModuleType, index: number) => (
-              <div key={module.id} className={styles.module}>
-                <div className={styles.moduleHeader}>
-                  <h3 className={styles.moduleTitle}>Модуль {index + 1}: {module.title}</h3>
-                  {module.description && <p className={styles.moduleDescription}>{module.description}</p>}
-                  {canManage && (
-                    <button onClick={() => handleDeleteModule(module.id)} disabled={actionLoading === module.id} className={styles.deleteBtnSmall}>Удалить</button>
+          {course.coAuthors && course.coAuthors.length > 0 ? (
+            <div className={styles.coAuthorsList}>
+              {course.coAuthors.map((ca: CourseCoAuthor) => (
+                <div key={ca.id} className={styles.coAuthorItem}>
+                  <div className={styles.coAuthorInfo}>
+                    <span className={styles.coAuthorName}>{ca.user.firstName} {ca.user.lastName}</span>
+                    <span className={styles.coAuthorEmail}>{ca.user.email}</span>
+                    <div className={styles.permTags}>
+                      {ca.fullAccess ? <span className={styles.permTag}>Все права</span> : (
+                        <>
+                          {ca.canManageModules && <span className={styles.permTag}>Модули</span>}
+                          {ca.canManageLessons && <span className={styles.permTag}>Уроки</span>}
+                          {ca.canManageTests && <span className={styles.permTag}>Тесты</span>}
+                          {ca.canManageAssignments && <span className={styles.permTag}>Задания</span>}
+                          {ca.canEnrollStudents && <span className={styles.permTag}>Запись</span>}
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  <button onClick={() => handleRemoveCoAuthor(ca.id)} disabled={actionLoading === ca.id} className={styles.deleteBtnSmall}>Удалить</button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className={styles.emptyLessons}>Соавторы не добавлены</p>
+          )}
+        </div>
+      )}
+
+      {/* Tab: Enrollment Requests */}
+      {activeTab === 'requests' && canEnrollStudentsP && (
+        <div className={styles.content}>
+          <h2 className={styles.sectionTitle}>Запросы на запись</h2>
+          {requests.length > 0 ? (
+            <div className={styles.requestsList}>
+              {requests.map(r => (
+                <div key={r.id} className={styles.requestItem}>
+                  <div className={styles.requestInfo}>
+                    <span className={styles.requestName}>{r.user.firstName} {r.user.lastName}</span>
+                    <span className={styles.requestEmail}>{r.user.email}</span>
+                    <span className={`${styles.requestStatus} ${styles[`reqStatus_${r.status}`]}`}>{r.status === 'PENDING' ? 'Ожидает' : r.status === 'APPROVED' ? 'Одобрен' : 'Отклонён'}</span>
+                  </div>
+                  {r.status === 'PENDING' && (
+                    <div className={styles.requestActions}>
+                      <button onClick={() => handleApproveRequest(r.id)} disabled={actionLoading === r.id} className={styles.approveBtn}>Одобрить</button>
+                      <button onClick={() => handleRejectRequest(r.id)} disabled={actionLoading === r.id} className={styles.rejectBtn}>Отклонить</button>
+                    </div>
                   )}
                 </div>
+              ))}
+            </div>
+          ) : (
+            <p className={styles.emptyLessons}>Нет запросов на запись</p>
+          )}
+        </div>
+      )}
 
-                <div className={styles.lessons}>
-                  {module.lessons && module.lessons.length > 0 ? module.lessons.map((lesson, li) => (
-                    <div key={lesson.id} className={styles.lesson}>
-                      <div className={styles.lessonInfo}>
-                        <h4 className={styles.lessonTitle}>Урок {li + 1}: {lesson.title}</h4>
-                        {lesson.tests && lesson.tests.length > 0 && (
-                          <div className={styles.lessonTests}>
-                            {lesson.tests.map(test => (
-                              <span key={test.id} className={`${styles.testBadge} ${test.status === 'PUBLISHED' ? styles.testPublished : styles.testDraft}`}>
-                                {test.title} ({test.status === 'PUBLISHED' ? 'Доступен' : 'Черновик'})
-                              </span>
-                            ))}
+      {/* Tab: Invitations */}
+      {activeTab === 'invitations' && canEnrollStudentsP && (
+        <div className={styles.content}>
+          <div className={styles.sectionHeader}>
+            <h2 className={styles.sectionTitle}>Приглашения</h2>
+            <button onClick={handleCreateInvitation} disabled={actionLoading === 'invitation'} className={styles.addBtn}>+ Создать приглашение</button>
+          </div>
+          {invitations.length > 0 ? (
+            <div className={styles.invitationsList}>
+              {invitations.map(inv => (
+                <div key={inv.id} className={`${styles.invitationItem} ${inv.isUsed ? styles.invitationUsed : ''}`}>
+                  <div className={styles.invitationInfo}>
+                    <code className={styles.invitationToken}>{`${window.location.origin}/invitations/${inv.token}`}</code>
+                    <span className={styles.invitationMeta}>
+                      {inv.isUsed ? (inv.usedBy ? `Использовано: ${inv.usedBy.firstName} ${inv.usedBy.lastName}` : 'Отклонено') : 'Активно'}
+                    </span>
+                  </div>
+                  <div className={styles.invitationActions}>
+                    {!inv.isUsed && <button onClick={() => copyInviteLink(inv.token)} className={styles.smallBtn}>Копировать</button>}
+                    <button onClick={() => handleDeleteInvitation(inv.id)} disabled={actionLoading === inv.id} className={styles.deleteBtnSmall}>Удалить</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className={styles.emptyLessons}>Приглашения не созданы</p>
+          )}
+        </div>
+      )}
+
+      {/* Tab: Enroll students */}
+      {activeTab === 'enroll' && canEnrollStudentsP && (
+        <div className={styles.content}>
+          <h2 className={styles.sectionTitle}>Запись студентов</h2>
+          <div className={styles.enrollBlock}>
+            <h3 className={styles.enrollSubtitle}>Записать по email</h3>
+            <div className={styles.enrollRow}>
+              <input value={enrollEmail} onChange={e => setEnrollEmail(e.target.value)} className={styles.inlineInput} placeholder="Email студента" />
+              <button onClick={handleEnrollStudent} disabled={!enrollEmail.trim() || actionLoading === 'enrollStudent'} className={styles.saveBtn}>Записать</button>
+            </div>
+          </div>
+          {groups.length > 0 && (
+            <div className={styles.enrollBlock}>
+              <h3 className={styles.enrollSubtitle}>Записать группу</h3>
+              <div className={styles.enrollRow}>
+                <select value={selectedGroup} onChange={e => setSelectedGroup(e.target.value)} className={styles.inlineInput}>
+                  <option value="">Выберите группу</option>
+                  {groups.map(g => (
+                    <option key={g.id} value={g.id}>{g.name} ({g._count?.members ?? 0} участников)</option>
+                  ))}
+                </select>
+                <button onClick={handleEnrollGroup} disabled={!selectedGroup || actionLoading === 'enrollGroup'} className={styles.saveBtn}>Записать группу</button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Tab: Content */}
+      {activeTab === 'content' && (
+        <div className={styles.content}>
+          <div className={styles.sectionHeader}>
+            <h2 className={styles.sectionTitle}>Модули курса</h2>
+            {canManageModulesP && (
+              <button onClick={() => setShowModuleForm(!showModuleForm)} className={styles.addBtn}>
+                {showModuleForm ? 'Отмена' : '+ Добавить модуль'}
+              </button>
+            )}
+          </div>
+
+          {showModuleForm && canManageModulesP && (
+            <div className={styles.inlineFormCard}>
+              <input value={moduleTitle} onChange={e => setModuleTitle(e.target.value)} className={styles.inlineInput} placeholder="Название модуля" />
+              <textarea value={moduleDescription} onChange={e => setModuleDescription(e.target.value)} className={styles.inlineTextarea} placeholder="Описание (необязательно)" rows={2} />
+              <button onClick={handleAddModule} disabled={!moduleTitle.trim() || actionLoading === 'module'} className={styles.saveBtn}>Создать модуль</button>
+            </div>
+          )}
+
+          {course.modules && course.modules.length > 0 ? (
+            <div className={styles.modules}>
+              {course.modules.map((module: ModuleType, index: number) => (
+                <div key={module.id} className={styles.module}>
+                  <div className={styles.moduleHeader}>
+                    <h3 className={styles.moduleTitle}>Модуль {index + 1}: {module.title}</h3>
+                    {module.description && <p className={styles.moduleDescription}>{module.description}</p>}
+                    {canManageModulesP && (
+                      <button onClick={() => handleDeleteModule(module.id)} disabled={actionLoading === module.id} className={styles.deleteBtnSmall}>Удалить</button>
+                    )}
+                  </div>
+
+                  <div className={styles.lessons}>
+                    {module.lessons && module.lessons.length > 0 ? module.lessons.map((lesson, li) => (
+                      <div key={lesson.id} className={styles.lesson}>
+                        <div className={styles.lessonInfo}>
+                          <h4 className={styles.lessonTitle}>Урок {li + 1}: {lesson.title}</h4>
+                          {lesson.tests && lesson.tests.length > 0 && (
+                            <div className={styles.lessonTests}>
+                              {lesson.tests.map(test => (
+                                <span key={test.id} className={`${styles.testBadge} ${test.status === 'PUBLISHED' ? styles.testPublished : styles.testDraft}`}>
+                                  {test.title} ({test.status === 'PUBLISHED' ? 'Доступен' : 'Черновик'})
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                        <div className={styles.lessonActions}>
+                          {canManage ? (
+                            <>
+                              <button onClick={() => navigate(`/lessons/${lesson.id}`)} className={styles.smallBtn}>Открыть</button>
+                              {canManageTestsP && (!lesson.tests || lesson.tests.length === 0) && (
+                                <button onClick={() => { setShowTestForm(lesson.id); setTestTitle(''); }} className={styles.smallBtn}>+ Тест</button>
+                              )}
+                              {lesson.tests && lesson.tests.length > 0 && canManageTestsP && (
+                                <button onClick={() => navigate(`/tests/${lesson.tests![0].id}/questions`)} className={styles.smallBtn}>Вопросы</button>
+                              )}
+                              {canManageLessonsP && (
+                                <button onClick={() => handleDeleteLesson(lesson.id)} disabled={actionLoading === lesson.id} className={styles.deleteBtnSmall}>Удалить</button>
+                              )}
+                            </>
+                          ) : (isEnrolled || canManage) ? (
+                            <>
+                              <button onClick={() => navigate(`/lessons/${lesson.id}`)} className={styles.smallBtn}>Перейти к уроку</button>
+                              {lesson.tests?.filter(t => t.status === 'PUBLISHED').map(test => (
+                                <button key={test.id} onClick={() => navigate(`/tests/${test.id}/take`)} className={styles.smallBtnAccent}>Пройти тест</button>
+                              ))}
+                            </>
+                          ) : null}
+                        </div>
+                        {showTestForm === lesson.id && canManageTestsP && (
+                          <div className={styles.inlineFormSmall}>
+                            <input value={testTitle} onChange={e => setTestTitle(e.target.value)} className={styles.inlineInput} placeholder="Название теста" />
+                            <div className={styles.inlineActions}>
+                              <button onClick={() => handleAddTest(lesson.id)} disabled={!testTitle.trim() || actionLoading === 'test'} className={styles.saveBtn}>Создать</button>
+                              <button onClick={() => setShowTestForm(null)} className={styles.cancelBtn}>Отмена</button>
+                            </div>
                           </div>
                         )}
                       </div>
-                      <div className={styles.lessonActions}>
-                        {canManage ? (
-                          <>
-                            <button onClick={() => navigate(`/lessons/${lesson.id}`)} className={styles.smallBtn}>Открыть</button>
-                            {(!lesson.tests || lesson.tests.length === 0) && (
-                              <button onClick={() => { setShowTestForm(lesson.id); setTestTitle(''); }} className={styles.smallBtn}>+ Тест</button>
-                            )}
-                            {lesson.tests && lesson.tests.length > 0 && (
-                              <button onClick={() => navigate(`/tests/${lesson.tests![0].id}/questions`)} className={styles.smallBtn}>Вопросы</button>
-                            )}
-                            <button onClick={() => handleDeleteLesson(lesson.id)} disabled={actionLoading === lesson.id} className={styles.deleteBtnSmall}>Удалить</button>
-                          </>
-                        ) : (isEnrolled || canManage) ? (
-                          <>
-                            <button onClick={() => navigate(`/lessons/${lesson.id}`)} className={styles.smallBtn}>Перейти к уроку</button>
-                            {lesson.tests?.filter(t => t.status === 'PUBLISHED').map(test => (
-                              <button key={test.id} onClick={() => navigate(`/tests/${test.id}/take`)} className={styles.smallBtnAccent}>Пройти тест</button>
-                            ))}
-                          </>
-                        ) : null}
-                      </div>
-                      {showTestForm === lesson.id && canManage && (
-                        <div className={styles.inlineFormSmall}>
-                          <input value={testTitle} onChange={e => setTestTitle(e.target.value)} className={styles.inlineInput} placeholder="Название теста" />
-                          <div className={styles.inlineActions}>
-                            <button onClick={() => handleAddTest(lesson.id)} disabled={!testTitle.trim() || actionLoading === 'test'} className={styles.saveBtn}>Создать</button>
-                            <button onClick={() => setShowTestForm(null)} className={styles.cancelBtn}>Отмена</button>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )) : (
-                    <p className={styles.emptyLessons}>Уроки ещё не добавлены</p>
-                  )}
+                    )) : (
+                      <p className={styles.emptyLessons}>Уроки ещё не добавлены</p>
+                    )}
 
-                  {/* Assignments */}
-                  {module.assignments && module.assignments.length > 0 && (
-                    <div className={styles.assignmentsList}>
-                      {module.assignments.map((assignment) => (
-                        <div key={assignment.id} className={styles.assignmentItem}>
-                          <div className={styles.assignmentInfo}>
-                            <span className={styles.assignmentIcon}>📋</span>
-                            <div>
-                              <h4 className={styles.assignmentTitle}>{assignment.title}</h4>
-                              <span className={styles.assignmentMeta}>
-                                {assignment.responseType === 'TEXT_WITH_FILE' ? 'Текст + файл' : 'Только файл'}
-                                {assignment._count && ` · ${assignment._count.submissions} сдач`}
-                              </span>
+                    {module.assignments && module.assignments.length > 0 && (
+                      <div className={styles.assignmentsList}>
+                        {module.assignments.map((assignment) => (
+                          <div key={assignment.id} className={styles.assignmentItem}>
+                            <div className={styles.assignmentInfo}>
+                              <span className={styles.assignmentIcon}>📋</span>
+                              <div>
+                                <h4 className={styles.assignmentTitle}>{assignment.title}</h4>
+                                <span className={styles.assignmentMeta}>
+                                  {assignment.responseType === 'TEXT_WITH_FILE' ? 'Текст + файл' : 'Только файл'}
+                                  {assignment._count && ` · ${assignment._count.submissions} сдач`}
+                                </span>
+                              </div>
+                            </div>
+                            <div className={styles.lessonActions}>
+                              <button onClick={() => navigate(`/assignments/${assignment.id}`)} className={styles.smallBtn}>
+                                {canManage ? 'Открыть' : 'Перейти'}
+                              </button>
+                              {canManageAssignmentsP && (
+                                <button onClick={() => handleDeleteAssignment(assignment.id)} disabled={actionLoading === assignment.id} className={styles.deleteBtnSmall}>Удалить</button>
+                              )}
                             </div>
                           </div>
-                          <div className={styles.lessonActions}>
-                            <button onClick={() => navigate(`/assignments/${assignment.id}`)} className={styles.smallBtn}>
-                              {canManage ? 'Открыть' : 'Перейти'}
-                            </button>
-                            {canManage && (
-                              <button onClick={() => handleDeleteAssignment(assignment.id)} disabled={actionLoading === assignment.id} className={styles.deleteBtnSmall}>Удалить</button>
+                        ))}
+                      </div>
+                    )}
+
+                    {canManage && (
+                      <div className={styles.moduleAddActions}>
+                        {showLessonForm === module.id ? (
+                          <div className={styles.lessonFormCard}>
+                            <input value={lessonTitle} onChange={e => setLessonTitle(e.target.value)} className={styles.inlineInput} placeholder="Название урока" />
+                            <div className={styles.aiRow}>
+                              <button onClick={handleAIGenerateContent} disabled={!lessonTitle.trim() || aiGenerating} className={styles.aiBtn}>
+                                {aiGenerating ? 'AI генерирует...' : 'Сгенерировать контент AI'}
+                              </button>
+                            </div>
+                            <RichTextEditor content={lessonContent} onChange={setLessonContent} onImageUpload={handleImageUpload} placeholder="Содержание урока..." />
+                            <div className={styles.inlineActions}>
+                              <button onClick={() => handleAddLesson(module.id)} disabled={!lessonTitle.trim() || actionLoading === 'lesson'} className={styles.saveBtn}>Создать урок</button>
+                              <button onClick={() => { setShowLessonForm(null); setLessonTitle(''); setLessonContent(''); }} className={styles.cancelBtn}>Отмена</button>
+                            </div>
+                          </div>
+                        ) : showAssignmentForm === module.id ? (
+                          <div className={styles.inlineFormCard}>
+                            <input value={assignmentTitle} onChange={e => setAssignmentTitle(e.target.value)} className={styles.inlineInput} placeholder="Название задания" />
+                            <textarea value={assignmentDescription} onChange={e => setAssignmentDescription(e.target.value)} className={styles.inlineTextarea} placeholder="Описание задания" rows={3} />
+                            <p className={styles.assignTypeLabel}>Формат ответа студента</p>
+                            <div className={styles.assignTypeRow} role="radiogroup" aria-label="Формат ответа">
+                              <label className={`${styles.assignTypeOption} ${assignmentType === AssignmentResponseType.TEXT_WITH_FILE ? styles.assignTypeOptionActive : ''}`}>
+                                <input
+                                  type="radio"
+                                  name={`assignType-${module.id}`}
+                                  className={styles.privacyRadio}
+                                  checked={assignmentType === AssignmentResponseType.TEXT_WITH_FILE}
+                                  onChange={() => setAssignmentType(AssignmentResponseType.TEXT_WITH_FILE)}
+                                />
+                                <span className={styles.assignTypeText}>
+                                  <span className={styles.assignTypeTitle}>Текст + файл</span>
+                                  <span className={styles.assignTypeHint}>Текстовый ответ и вложения</span>
+                                </span>
+                              </label>
+                              <label className={`${styles.assignTypeOption} ${assignmentType === AssignmentResponseType.FILE_ONLY ? styles.assignTypeOptionActive : ''}`}>
+                                <input
+                                  type="radio"
+                                  name={`assignType-${module.id}`}
+                                  className={styles.privacyRadio}
+                                  checked={assignmentType === AssignmentResponseType.FILE_ONLY}
+                                  onChange={() => setAssignmentType(AssignmentResponseType.FILE_ONLY)}
+                                />
+                                <span className={styles.assignTypeText}>
+                                  <span className={styles.assignTypeTitle}>Только файл</span>
+                                  <span className={styles.assignTypeHint}>Ответ только вложениями</span>
+                                </span>
+                              </label>
+                            </div>
+                            <div className={styles.inlineActions}>
+                              <button onClick={() => handleAddAssignment(module.id)} disabled={!assignmentTitle.trim() || actionLoading === 'assignment'} className={styles.saveBtn}>Создать задание</button>
+                              <button onClick={() => setShowAssignmentForm(null)} className={styles.cancelBtn}>Отмена</button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className={styles.addButtonsRow}>
+                            {canManageLessonsP && (
+                              <button onClick={() => { setShowLessonForm(module.id); setLessonTitle(''); setLessonContent(''); }} className={styles.addLessonBtn}>
+                                + Добавить урок
+                              </button>
+                            )}
+                            {canManageAssignmentsP && (
+                              <button onClick={() => { setShowAssignmentForm(module.id); setAssignmentTitle(''); setAssignmentDescription(''); }} className={styles.addAssignmentBtn}>
+                                + Добавить задание
+                              </button>
                             )}
                           </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {canManage && (
-                    <div className={styles.moduleAddActions}>
-                      {showLessonForm === module.id ? (
-                        <div className={styles.lessonFormCard}>
-                          <input value={lessonTitle} onChange={e => setLessonTitle(e.target.value)} className={styles.inlineInput} placeholder="Название урока" />
-                          <div className={styles.aiRow}>
-                            <button onClick={handleAIGenerateContent} disabled={!lessonTitle.trim() || aiGenerating} className={styles.aiBtn}>
-                              {aiGenerating ? 'AI генерирует...' : 'Сгенерировать контент AI'}
-                            </button>
-                          </div>
-                          <RichTextEditor content={lessonContent} onChange={setLessonContent} onImageUpload={handleImageUpload} placeholder="Содержание урока..." />
-                          <div className={styles.inlineActions}>
-                            <button onClick={() => handleAddLesson(module.id)} disabled={!lessonTitle.trim() || actionLoading === 'lesson'} className={styles.saveBtn}>Создать урок</button>
-                            <button onClick={() => { setShowLessonForm(null); setLessonTitle(''); setLessonContent(''); }} className={styles.cancelBtn}>Отмена</button>
-                          </div>
-                        </div>
-                      ) : showAssignmentForm === module.id ? (
-                        <div className={styles.inlineFormCard}>
-                          <input value={assignmentTitle} onChange={e => setAssignmentTitle(e.target.value)} className={styles.inlineInput} placeholder="Название задания" />
-                          <textarea value={assignmentDescription} onChange={e => setAssignmentDescription(e.target.value)} className={styles.inlineTextarea} placeholder="Описание задания" rows={3} />
-                          <div className={styles.radioGroup}>
-                            <label className={styles.radioLabel}>
-                              <input type="radio" checked={assignmentType === AssignmentResponseType.TEXT_WITH_FILE} onChange={() => setAssignmentType(AssignmentResponseType.TEXT_WITH_FILE)} />
-                              Текст + файл
-                            </label>
-                            <label className={styles.radioLabel}>
-                              <input type="radio" checked={assignmentType === AssignmentResponseType.FILE_ONLY} onChange={() => setAssignmentType(AssignmentResponseType.FILE_ONLY)} />
-                              Только файл
-                            </label>
-                          </div>
-                          <div className={styles.inlineActions}>
-                            <button onClick={() => handleAddAssignment(module.id)} disabled={!assignmentTitle.trim() || actionLoading === 'assignment'} className={styles.saveBtn}>Создать задание</button>
-                            <button onClick={() => setShowAssignmentForm(null)} className={styles.cancelBtn}>Отмена</button>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className={styles.addButtonsRow}>
-                          <button onClick={() => { setShowLessonForm(module.id); setLessonTitle(''); setLessonContent(''); }} className={styles.addLessonBtn}>
-                            + Добавить урок
-                          </button>
-                          <button onClick={() => { setShowAssignmentForm(module.id); setAssignmentTitle(''); setAssignmentDescription(''); }} className={styles.addAssignmentBtn}>
-                            + Добавить задание
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  )}
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className={styles.empty}>
-            <h3>Модули не добавлены</h3>
-            <p>{canManage ? 'Добавьте первый модуль, чтобы начать наполнять курс' : 'Преподаватель ещё не добавил модули.'}</p>
-          </div>
-        )}
-      </div>
+              ))}
+            </div>
+          ) : (
+            <div className={styles.empty}>
+              <h3>Модули не добавлены</h3>
+              <p>{canManage ? 'Добавьте первый модуль, чтобы начать наполнять курс' : 'Преподаватель ещё не добавил модули.'}</p>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };

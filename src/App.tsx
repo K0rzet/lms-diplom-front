@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
+import GuestRoute from './components/GuestRoute';
 import Navbar from './components/Navbar';
 import ChatWidget from './components/ChatWidget';
 import LoginPage from './pages/LoginPage';
@@ -18,6 +19,9 @@ import AnalyticsPage from './pages/AnalyticsPage';
 import ProfilePage from './pages/ProfilePage';
 import AdminPage from './pages/AdminPage';
 import AssignmentViewPage from './pages/AssignmentViewPage';
+import InvitationPage from './pages/InvitationPage';
+import GroupsPage from './pages/GroupsPage';
+import GroupDetailsPage from './pages/GroupDetailsPage';
 import './App.css';
 
 interface LessonContext {
@@ -49,8 +53,8 @@ function App() {
           <Navbar />
           <main className="main-content">
             <Routes>
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/register" element={<RegisterPage />} />
+              <Route path="/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
+              <Route path="/register" element={<GuestRoute><RegisterPage /></GuestRoute>} />
               <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
               <Route path="/courses" element={<ProtectedRoute><CoursesPage /></ProtectedRoute>} />
               <Route path="/create-course" element={<ProtectedRoute><CreateCoursePage /></ProtectedRoute>} />
@@ -60,6 +64,9 @@ function App() {
               <Route path="/tests/:testId/take" element={<ProtectedRoute><TestTakePage /></ProtectedRoute>} />
               <Route path="/tests/:attemptId/results" element={<ProtectedRoute><TestResultPage /></ProtectedRoute>} />
               <Route path="/assignments/:assignmentId" element={<ProtectedRoute><AssignmentViewPage /></ProtectedRoute>} />
+              <Route path="/invitations/:token" element={<ProtectedRoute><InvitationPage /></ProtectedRoute>} />
+              <Route path="/groups" element={<ProtectedRoute><GroupsPage /></ProtectedRoute>} />
+              <Route path="/groups/:id" element={<ProtectedRoute><GroupDetailsPage /></ProtectedRoute>} />
               <Route path="/analytics" element={<ProtectedRoute><AnalyticsPage /></ProtectedRoute>} />
               <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
               <Route path="/admin" element={<ProtectedRoute><AdminPage /></ProtectedRoute>} />
