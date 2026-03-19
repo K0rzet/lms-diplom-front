@@ -13,21 +13,23 @@
 .title {
   font-size: 2.5rem;
   font-weight: bold;
-  color: #333;
+  color: var(--color-text-primary);
   margin-bottom: 0.5rem;
 }
 
 .subtitle {
   font-size: 1.2rem;
-  color: #666;
+  color: var(--color-text-secondary);
 }
 
 .formContainer {
-  background: white;
-  border-radius: 12px;
+  background: var(--color-bg-card);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-radius: var(--radius-lg);
   padding: 2rem;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
-  border: 1px solid #e9ecef;
+  box-shadow: var(--shadow-md);
+  border: 1px solid var(--color-border);
 }
 
 .form {
@@ -44,48 +46,60 @@
 
 .label {
   font-weight: 600;
-  color: #333;
+  color: var(--color-text-primary);
   font-size: 1rem;
 }
 
 .input {
   padding: 0.75rem 1rem;
-  border: 2px solid #e1e5e9;
-  border-radius: 8px;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
   font-size: 1rem;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--color-text-primary);
+  transition: var(--transition-normal);
+}
+
+.input::placeholder {
+  color: var(--color-text-muted);
 }
 
 .input:focus {
   outline: none;
-  border-color: #667eea;
-  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
 }
 
 .textarea {
   padding: 0.75rem 1rem;
-  border: 2px solid #e1e5e9;
-  border-radius: 8px;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
   font-size: 1rem;
   font-family: inherit;
   resize: vertical;
   min-height: 120px;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--color-text-primary);
+  transition: var(--transition-normal);
+}
+
+.textarea::placeholder {
+  color: var(--color-text-muted);
 }
 
 .textarea:focus {
   outline: none;
-  border-color: #667eea;
-  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
 }
 
 .errorMessage {
-  background-color: #fee;
-  color: #c53030;
+  background-color: rgba(239, 68, 68, 0.1);
+  color: var(--color-error);
   padding: 0.75rem 1rem;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   font-size: 0.9rem;
-  border: 1px solid #feb2b2;
+  border: 1px solid rgba(239, 68, 68, 0.3);
 }
 
 .actions {
@@ -97,68 +111,71 @@
 
 .cancelBtn {
   background: transparent;
-  color: #666;
-  border: 2px solid #e1e5e9;
+  color: var(--color-text-secondary);
+  border: 2px solid var(--color-border);
   padding: 0.75rem 1.5rem;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   font-weight: 500;
-  transition: all 0.2s;
+  cursor: pointer;
+  transition: var(--transition-normal);
 }
 
 .cancelBtn:hover {
-  background: #f8f9fa;
-  border-color: #d1d5db;
+  background: var(--color-bg-hover);
+  border-color: var(--color-border-hover);
+  color: var(--color-text-primary);
 }
 
 .submitBtn {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
+  background: var(--gradient-primary);
+  color: #fff;
   border: none;
   padding: 0.75rem 1.5rem;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   font-weight: 500;
-  transition: opacity 0.2s;
+  cursor: pointer;
+  transition: var(--transition-normal);
 }
 
 .submitBtn:hover:not(:disabled) {
   opacity: 0.9;
+  box-shadow: var(--shadow-lg);
 }
 
 .submitBtn:disabled {
-  opacity: 0.6;
+  opacity: 0.4;
   cursor: not-allowed;
 }
 
 .error {
   text-align: center;
   padding: 4rem 2rem;
-  color: #666;
+  color: var(--color-text-secondary);
 }
 
 .error h2 {
   font-size: 1.5rem;
   margin-bottom: 1rem;
-  color: #333;
+  color: var(--color-text-primary);
 }
 
-/* Responsive design */
 @media (max-width: 768px) {
   .container {
     padding: 1rem;
   }
-  
+
   .formContainer {
     padding: 1.5rem;
   }
-  
+
   .title {
     font-size: 2rem;
   }
-  
+
   .subtitle {
     font-size: 1rem;
   }
-  
+
   .actions {
     flex-direction: column;
   }
@@ -168,11 +185,11 @@
   .container {
     padding: 0.5rem;
   }
-  
+
   .formContainer {
     padding: 1rem;
   }
-  
+
   .title {
     font-size: 1.5rem;
   }

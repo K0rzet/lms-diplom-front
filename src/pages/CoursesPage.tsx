@@ -1,84 +1,97 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { UserRole, type Course } from '../types';
+import { UserRole, CourseStatus, type Course } from '../types';
 import { coursesApi, usersApi } from '../api/client';
 import styles from './CoursesPage.module.css';
 
-interface Teacher {
+interface Enrollment {
   id: string;
-  firstName: string;
-  lastName: string;
-  _count: { createdCourses: number };
+  course: Course;
 }
+
+const STATUS_LABELS: Record<string, string> = {
+  DRAFT: 'Черновик',
+  PUBLISHED: 'Опубликован',
+  ARCHIVED: 'В архиве',
+};
 
 const CoursesPage: React.FC = () => {
   const { user } = useAuth();
   const [courses, setCourses] = useState<Course[]>([]);
-  const [teachers, setTeachers] = useState<Teacher[]>([]);
+  const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedTeacher, setSelectedTeacher] = useState('');
   const [sortBy, setSortBy] = useState<'newest' | 'popular' | 'title'>('newest');
+  const [activeTab, setActiveTab] = useState<'catalog' | 'my'>('catalog');
+  const [statusFilter, setStatusFilter] = useState<string>('ALL');
+
+  const isTeacher = user?.role === UserRole.TEACHER;
+  const isAdmin = user?.role === UserRole.ADMIN;
+  const isStudent = user?.role === UserRole.STUDENT;
 
   const fetchCourses = useCallback(async () => {
     setIsLoading(true);
     try {
-      const response = await coursesApi.getAll({
-        search: searchTerm || undefined,
-        teacherId: selectedTeacher || undefined,
-        sortBy,
-      });
-      setCourses(response.data);
-    } catch (error) {
-      console.error('Ошибка загрузки курсов:', error);
+      if (activeTab === 'catalog') {
+        const response = await coursesApi.getAll({
+          search: searchTerm || undefined,
+          sortBy,
+        });
+        setCourses(response.data);
+      } else if (activeTab === 'my') {
+        if (isTeacher && user) {
+          const response = await coursesApi.getAll({
+            teacherId: user.id,
+            status: statusFilter,
+            search: searchTerm || undefined,
+          });
+          setCourses(response.data);
+        } else if (isStudent) {
+          const response = await usersApi.getEnrollments();
+          setEnrollments(response.data);
+        }
+      }
+    } catch {
+      /* handled by empty state */
     } finally {
       setIsLoading(false);
     }
-  }, [searchTerm, selectedTeacher, sortBy]);
+  }, [activeTab, searchTerm, sortBy, statusFilter, isTeacher, isStudent, user]);
 
   useEffect(() => {
-    fetchCourses();
+    const timer = setTimeout(fetchCourses, 300);
+    return () => clearTimeout(timer);
   }, [fetchCourses]);
 
-  useEffect(() => {
-    const fetchTeachers = async () => {
-      try {
-        const response = await usersApi.getTeachers();
-        setTeachers(response.data);
-      } catch (error) {
-        console.error('Ошибка загрузки преподавателей:', error);
-      }
-    };
-    fetchTeachers();
-  }, []);
-
-  // Debounce search
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      fetchCourses();
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [searchTerm]);
-
-  const isTeacher = user?.role === UserRole.TEACHER;
-
-  if (isLoading) {
-    return (
-      <div className={styles.loading}>
-        <div className={styles.spinner}></div>
-        <p>Загрузка курсов...</p>
-      </div>
-    );
-  }
+  const displayCourses = activeTab === 'my' && isStudent
+    ? enrollments.map(e => e.course)
+    : courses;
 
   return (
     <div className={styles.container}>
       <div className={styles.header}>
         <h1 className={styles.title}>Курсы</h1>
         <p className={styles.subtitle}>
-          {isTeacher ? 'Управляйте своими курсами' : 'Выберите курс для изучения'}
+          {activeTab === 'catalog'
+            ? 'Каталог опубликованных курсов'
+            : isTeacher ? 'Ваши созданные курсы' : 'Курсы, на которые вы записаны'}
         </p>
+      </div>
+
+      <div className={styles.tabs}>
+        <button
+          className={`${styles.tab} ${activeTab === 'catalog' ? styles.activeTab : ''}`}
+          onClick={() => setActiveTab('catalog')}
+        >
+          Каталог
+        </button>
+        <button
+          className={`${styles.tab} ${activeTab === 'my' ? styles.activeTab : ''}`}
+          onClick={() => setActiveTab('my')}
+        >
+          {isTeacher ? 'Мои курсы' : 'Мои записи'}
+        </button>
       </div>
 
       <div className={styles.controls}>
@@ -96,94 +109,87 @@ const CoursesPage: React.FC = () => {
               className={styles.searchInput}
             />
           </div>
-          
-          <select
-            value={selectedTeacher}
-            onChange={(e) => setSelectedTeacher(e.target.value)}
-            className={styles.filterSelect}
-          >
-            <option value="">Все преподаватели</option>
-            {teachers.map((teacher) => (
-              <option key={teacher.id} value={teacher.id}>
-                {teacher.firstName} {teacher.lastName} ({teacher._count.createdCourses})
-              </option>
-            ))}
-          </select>
-          
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as 'newest' | 'popular' | 'title')}
-            className={styles.filterSelect}
-          >
-            <option value="newest">Сначала новые</option>
-            <option value="popular">По популярности</option>
-            <option value="title">По алфавиту</option>
-          </select>
+
+          {activeTab === 'catalog' && (
+            <select value={sortBy} onChange={e => setSortBy(e.target.value as typeof sortBy)} className={styles.filterSelect}>
+              <option value="newest">Сначала новые</option>
+              <option value="popular">По популярности</option>
+              <option value="title">По алфавиту</option>
+            </select>
+          )}
+
+          {activeTab === 'my' && isTeacher && (
+            <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className={styles.filterSelect}>
+              <option value="ALL">Все статусы</option>
+              <option value="DRAFT">Черновики</option>
+              <option value="PUBLISHED">Опубликованные</option>
+              <option value="ARCHIVED">В архиве</option>
+            </select>
+          )}
         </div>
-        
-        {isTeacher && (
-          <Link to="/create-course" className={styles.createBtn}>
-            + Создать курс
-          </Link>
+        {(isTeacher || isAdmin) && (
+          <Link to="/create-course" className={styles.createBtn}>+ Создать курс</Link>
         )}
       </div>
 
-      <div className={styles.coursesGrid}>
-        {courses.map((course) => (
-          <div key={course.id} className={styles.courseCard}>
-            <div className={styles.courseHeader}>
-              <h3 className={styles.courseTitle}>{course.title}</h3>
-              <div className={styles.courseMeta}>
-                <span className={styles.courseAuthor}>
-                  {course.creator.firstName} {course.creator.lastName}
-                </span>
-                {course._count && (
-                  <span className={styles.courseStudents}>
-                    {course._count.enrollments} студентов
+      {isLoading ? (
+        <div className={styles.loading}>
+          <div className={styles.spinner} />
+          <p>Загрузка курсов...</p>
+        </div>
+      ) : displayCourses.length > 0 ? (
+        <div className={styles.coursesGrid}>
+          {displayCourses.map(course => (
+            <div key={course.id} className={styles.courseCard}>
+              <div className={styles.courseHeader}>
+                <h3 className={styles.courseTitle}>{course.title}</h3>
+                {(activeTab === 'my' && isTeacher) && (
+                  <span className={`${styles.statusBadge} ${styles[`status_${course.status}`]}`}>
+                    {STATUS_LABELS[course.status] || course.status}
                   </span>
                 )}
               </div>
-            </div>
-
-            <p className={styles.courseDescription}>
-              {course.description || 'Описание отсутствует'}
-            </p>
-
-            <div className={styles.courseFooter}>
-              <Link
-                to={`/courses/${course.id}`}
-                className={styles.viewBtn}
-              >
-                {isTeacher ? 'Управлять' : 'Просмотреть'}
-              </Link>
-              {isTeacher && course.creator.firstName === user?.firstName && (
-                <Link
-                  to={`/courses/${course.id}/edit`}
-                  className={styles.editBtn}
-                >
-                  Редактировать
+              <div className={styles.courseMeta}>
+                <span className={styles.courseAuthor}>
+                  {course.creator?.firstName} {course.creator?.lastName}
+                </span>
+                {course._count && (
+                  <span className={styles.courseStudents}>{course._count.enrollments} студентов</span>
+                )}
+              </div>
+              <p className={styles.courseDescription}>{course.description || 'Описание отсутствует'}</p>
+              <div className={styles.courseFooter}>
+                <Link to={`/courses/${course.id}`} className={styles.viewBtn}>
+                  {(isTeacher || isAdmin) && course.creator?.id === user?.id
+                    ? 'Управлять'
+                    : 'Просмотреть'}
                 </Link>
-              )}
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
-
-      {courses.length === 0 && !isLoading && (
+          ))}
+        </div>
+      ) : (
         <div className={styles.empty}>
           <div className={styles.emptyIcon}>📚</div>
-          <h3>Курсы не найдены</h3>
+          <h3>
+            {activeTab === 'my'
+              ? isTeacher ? 'У вас пока нет курсов' : 'Вы не записаны ни на один курс'
+              : 'Курсы не найдены'}
+          </h3>
           <p>
-            {searchTerm || selectedTeacher
+            {searchTerm
               ? 'Попробуйте изменить параметры поиска'
-              : isTeacher
-              ? 'Создайте свой первый курс'
-              : 'Пока нет доступных курсов'}
+              : activeTab === 'my' && isTeacher
+                ? 'Создайте свой первый курс'
+                : activeTab === 'my'
+                  ? 'Перейдите в каталог, чтобы записаться'
+                  : 'Пока нет доступных курсов'}
           </p>
-          {isTeacher && !searchTerm && !selectedTeacher && (
-            <Link to="/create-course" className={styles.createBtn}>
-              + Создать курс
-            </Link>
+          {isTeacher && activeTab === 'my' && (
+            <Link to="/create-course" className={styles.createBtn}>+ Создать курс</Link>
+          )}
+          {isStudent && activeTab === 'my' && (
+            <button onClick={() => setActiveTab('catalog')} className={styles.createBtn}>Перейти в каталог</button>
           )}
         </div>
       )}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { UserRole } from '../types';
 import { adminApi } from '../api/client';
@@ -71,30 +71,8 @@ const AdminPage: React.FC = () => {
           const response = await adminApi.getAllCourses();
           setCourses(response.data);
         }
-      } catch (error) {
-        console.error('Ошибка загрузки данных:', error);
-        // Fallback данные для демонстрации
-        if (activeTab === 'overview') {
-          setStats({
-            totalUsers: 156,
-            totalCourses: 24,
-            totalTests: 87,
-            activeUsers: 89,
-            totalEnrollments: 342,
-            avgTestScore: 74.5,
-          });
-        } else if (activeTab === 'users') {
-          setUsers([
-            { id: '1', email: 'student@test.com', firstName: 'Иван', lastName: 'Петров', role: UserRole.STUDENT, isActive: true, createdAt: '2024-01-15', _count: { enrollments: 5, createdCourses: 0 } },
-            { id: '2', email: 'teacher@test.com', firstName: 'Анна', lastName: 'Сидорова', role: UserRole.TEACHER, isActive: true, createdAt: '2024-01-10', _count: { enrollments: 0, createdCourses: 8 } },
-            { id: '3', email: 'admin@test.com', firstName: 'Сергей', lastName: 'Козлов', role: UserRole.ADMIN, isActive: true, createdAt: '2024-01-01', _count: { enrollments: 0, createdCourses: 0 } },
-          ]);
-        } else if (activeTab === 'courses') {
-          setCourses([
-            { id: '1', title: 'Основы программирования', isPublished: true, createdAt: '2024-01-15', creator: { firstName: 'Анна', lastName: 'Сидорова' }, _count: { enrollments: 45, modules: 5 } },
-            { id: '2', title: 'Веб-разработка', isPublished: true, createdAt: '2024-02-01', creator: { firstName: 'Анна', lastName: 'Сидорова' }, _count: { enrollments: 32, modules: 8 } },
-          ]);
-        }
+      } catch {
+        /* handled by empty state */
       } finally {
         setIsLoading(false);
       }
@@ -155,15 +133,6 @@ const AdminPage: React.FC = () => {
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('ru-RU');
-  };
-
-  const getRoleName = (role: UserRole) => {
-    switch (role) {
-      case UserRole.ADMIN: return 'Администратор';
-      case UserRole.TEACHER: return 'Преподаватель';
-      case UserRole.STUDENT: return 'Студент';
-      default: return role;
-    }
   };
 
   if (user?.role !== UserRole.ADMIN) {

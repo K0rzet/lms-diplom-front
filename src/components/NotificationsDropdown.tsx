@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { notificationsApi } from '../api/client';
 import styles from './NotificationsDropdown.module.css';
 

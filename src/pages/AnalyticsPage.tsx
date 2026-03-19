@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { UserRole } from '../types';
@@ -35,9 +35,8 @@ const AnalyticsPage: React.FC = () => {
       try {
         const response = await analyticsApi.getTeacherStats();
         setStats(response.data);
-      } catch (err: any) {
+      } catch {
         setError('Ошибка загрузки аналитики');
-        console.error(err);
       } finally {
         setIsLoading(false);
       }

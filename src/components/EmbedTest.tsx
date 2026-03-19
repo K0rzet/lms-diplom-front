@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from 'react';
-import { Test, Question, QuestionType, TestAttempt } from '../types';
+import { useState, useEffect } from 'react';
+import type { Test, Question, TestAttempt } from '../types';
+import { QuestionType } from '../types';
 import { testsApi } from '../api/client';
 import styles from './EmbedTest.module.css';
 
 interface EmbedTestProps {
   testId: string;
-  apiKey?: string;
   onComplete?: (result: TestAttempt) => void;
   theme?: 'light' | 'dark';
   width?: string;
@@ -14,11 +14,10 @@ interface EmbedTestProps {
 
 const EmbedTest: React.FC<EmbedTestProps> = ({
   testId,
-  apiKey,
   onComplete,
   theme = 'light',
   width = '100%',
-  height = '600px'
+  height = '600px',
 }) => {
   const [test, setTest] = useState<Test | null>(null);
   const [attempt, setAttempt] = useState<TestAttempt | null>(null);
@@ -37,7 +36,7 @@ const EmbedTest: React.FC<EmbedTestProps> = ({
         // Start test attempt
         const attemptResponse = await testsApi.start(testId);
         setAttempt(attemptResponse.data);
-      } catch (err: any) {
+      } catch {
         setError('Ошибка загрузки теста');
       } finally {
         setIsLoading(false);
@@ -84,7 +83,7 @@ const EmbedTest: React.FC<EmbedTestProps> = ({
       if (onComplete) {
         onComplete(response.data);
       }
-    } catch (err: any) {
+    } catch {
       setError('Ошибка отправки ответов');
     } finally {
       setIsSubmitting(false);

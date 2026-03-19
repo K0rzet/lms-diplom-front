@@ -6,20 +6,19 @@ export enum UserRole {
 
 export enum QuestionType {
   MULTIPLE_CHOICE = 'MULTIPLE_CHOICE',
-  CHECKBOX = 'CHECKBOX',
-  TILES = 'TILES',
-  SLIDER = 'SLIDER',
-  DRAG_MATCH = 'DRAG_MATCH',
-  DRAG_SEQUENCE = 'DRAG_SEQUENCE',
-  SELECT_CORRECT = 'SELECT_CORRECT',
   TRUE_FALSE = 'TRUE_FALSE',
   TEXT = 'TEXT',
+}
+
+export enum CourseStatus {
+  DRAFT = 'DRAFT',
+  PUBLISHED = 'PUBLISHED',
+  ARCHIVED = 'ARCHIVED',
 }
 
 export enum TestStatus {
   DRAFT = 'DRAFT',
   PUBLISHED = 'PUBLISHED',
-  COMPLETED = 'COMPLETED',
 }
 
 export interface User {
@@ -35,16 +34,32 @@ export interface Course {
   id: string;
   title: string;
   description?: string;
+  status: CourseStatus;
   createdAt: string;
   updatedAt: string;
   creator: {
+    id: string;
     firstName: string;
     lastName: string;
   };
   modules?: Module[];
+  isOwner?: boolean;
+  isEnrolled?: boolean;
   _count?: {
     enrollments: number;
+    modules?: number;
   };
+}
+
+export enum AssignmentResponseType {
+  TEXT_WITH_FILE = 'TEXT_WITH_FILE',
+  FILE_ONLY = 'FILE_ONLY',
+}
+
+export enum SubmissionStatus {
+  SUBMITTED = 'SUBMITTED',
+  AI_GRADED = 'AI_GRADED',
+  GRADED = 'GRADED',
 }
 
 export interface Module {
@@ -55,6 +70,41 @@ export interface Module {
   createdAt: string;
   updatedAt: string;
   lessons?: Lesson[];
+  assignments?: Assignment[];
+}
+
+export interface Assignment {
+  id: string;
+  title: string;
+  description?: string;
+  responseType: AssignmentResponseType;
+  order: number;
+  createdAt: string;
+  submission?: AssignmentSubmission;
+  _count?: { submissions: number };
+  module?: { course: { id: string; title: string; creatorId: string } };
+}
+
+export interface AssignmentSubmission {
+  id: string;
+  text?: string;
+  grade?: number;
+  feedback?: string;
+  status: SubmissionStatus;
+  createdAt: string;
+  updatedAt: string;
+  files: SubmissionFile[];
+  user?: { id: string; firstName: string; lastName: string; email?: string };
+}
+
+export interface SubmissionFile {
+  id: string;
+  filename: string;
+  originalName: string;
+  mimeType: string;
+  size: number;
+  url: string;
+  createdAt: string;
 }
 
 export interface Lesson {
@@ -72,9 +122,18 @@ export interface Test {
   title: string;
   description?: string;
   status: TestStatus;
+  maxAttempts?: number | null;
   createdAt: string;
   updatedAt: string;
   questions?: Question[];
+}
+
+export interface TestAttemptSummary {
+  id: string;
+  score: number | null;
+  completed: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface Question {
@@ -84,8 +143,9 @@ export interface Question {
   options: string[];
   correctAnswer: string;
   explanation?: string;
-  createdAt: string;
-  updatedAt: string;
+  order?: number;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface TestAttempt {
@@ -105,6 +165,7 @@ export interface Answer {
   feedback?: string;
   createdAt: string;
   question: Question;
+  files?: { id: string; originalName: string; mimeType: string; size: number; url: string }[];
 }
 
 export interface ChatMessage {

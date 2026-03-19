@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import EmbedTest from '../components/EmbedTest';
-import { TestAttempt } from '../types';
+import type { TestAttempt } from '../types';
 import styles from './EmbedDemoPage.module.css';
 
 const EmbedDemoPage: React.FC = () => {

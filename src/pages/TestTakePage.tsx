@@ -1,250 +1,254 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext';
-import { Test, Question, QuestionType } from '../types';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import type { Test, Question, TestAttemptSummary } from '../types';
+import { QuestionType } from '../types';
 import { testsApi } from '../api/client';
 import styles from './TestTakePage.module.css';
 
-interface Answer {
+interface UserAnswer {
   questionId: string;
-  answers: (string | number)[];
-  textAnswer?: string;
+  answer: string;
 }
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return bytes + ' Б';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' КБ';
+  return (bytes / (1024 * 1024)).toFixed(1) + ' МБ';
+}
+
+function formatDate(d: string): string {
+  return new Date(d).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+type Phase = 'info' | 'test';
 
 const TestTakePage: React.FC = () => {
   const { testId } = useParams<{ testId: string }>();
-  const { user } = useAuth();
   const navigate = useNavigate();
-  
+
+  const [phase, setPhase] = useState<Phase>('info');
   const [test, setTest] = useState<Test | null>(null);
+  const [attempts, setAttempts] = useState<TestAttemptSummary[]>([]);
   const [questions, setQuestions] = useState<Question[]>([]);
-  const [answers, setAnswers] = useState<Answer[]>([]);
+  const [answers, setAnswers] = useState<UserAnswer[]>([]);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
+  const [isStarting, setIsStarting] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string>('');
-  const [isCompleted, setIsCompleted] = useState(false);
+  const [error, setError] = useState('');
+  const [attemptId, setAttemptId] = useState<string | null>(null);
+  const [textFiles, setTextFiles] = useState<Record<string, File[]>>({});
+  const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
-  useEffect(() => {
-    const fetchTest = async () => {
-      if (!testId) return;
-      
-      try {
-        const response = await testsApi.getById(testId);
-        setTest(response.data);
-        
-        // Заглушка - в реальном приложении загружаем вопросы
-        const mockQuestions: Question[] = [
-          {
-            id: '1',
-            text: 'Что такое React?',
-            type: QuestionType.MULTIPLE_CHOICE,
-            options: ['JavaScript библиотека', 'Язык программирования', 'База данных', 'Операционная система'],
-            correctAnswers: [0],
-            order: 1,
-            points: 1,
-          },
-          {
-            id: '2',
-            text: 'Какие из следующих утверждений верны?',
-            type: QuestionType.CHECKBOX,
-            options: ['React использует виртуальный DOM', 'React создан Facebook', 'React работает только с JavaScript', 'React поддерживает TypeScript'],
-            correctAnswers: [0, 1, 3],
-            order: 2,
-            points: 2,
-          },
-          {
-            id: '3',
-            text: 'React - это библиотека для создания пользовательских интерфейсов',
-            type: QuestionType.TRUE_FALSE,
-            options: ['Верно', 'Неверно'],
-            correctAnswers: [0],
-            order: 3,
-            points: 1,
-          },
-          {
-            id: '4',
-            text: 'Опишите основные преимущества React',
-            type: QuestionType.TEXT,
-            order: 4,
-            points: 3,
-          }
-        ];
-        
-        setQuestions(mockQuestions);
-        
-        // Инициализируем ответы
-        const initialAnswers: Answer[] = mockQuestions.map(q => ({
-          questionId: q.id,
-          answers: [],
-          textAnswer: q.type === QuestionType.TEXT ? '' : undefined,
-        }));
-        setAnswers(initialAnswers);
-        
-        setIsLoading(false);
-      } catch (err: any) {
-        setError('Тест не найден');
-        setIsLoading(false);
-      }
-    };
-
-    fetchTest();
+  const fetchInfo = useCallback(async () => {
+    if (!testId) return;
+    try {
+      const [testRes, attemptsRes] = await Promise.all([
+        testsApi.getById(testId),
+        testsApi.getMyAttempts(testId).catch(() => ({ data: [] })),
+      ]);
+      setTest(testRes.data);
+      setQuestions(testRes.data.questions || []);
+      setAttempts(attemptsRes.data);
+    } catch {
+      setError('Тест не найден');
+    } finally {
+      setIsLoading(false);
+    }
   }, [testId]);
 
-  const handleAnswerChange = (questionId: string, answer: string | number, isMultiple: boolean = false) => {
-    setAnswers(prev => prev.map(answerObj => {
-      if (answerObj.questionId === questionId) {
-        if (isMultiple) {
-          const newAnswers = answerObj.answers.includes(answer)
-            ? answerObj.answers.filter(a => a !== answer)
-            : [...answerObj.answers, answer];
-          return { ...answerObj, answers: newAnswers };
-        } else {
-          return { ...answerObj, answers: [answer] };
-        }
-      }
-      return answerObj;
-    }));
-  };
+  useEffect(() => { fetchInfo(); }, [fetchInfo]);
 
-  const handleTextAnswerChange = (questionId: string, text: string) => {
-    setAnswers(prev => prev.map(answerObj => 
-      answerObj.questionId === questionId 
-        ? { ...answerObj, textAnswer: text }
-        : answerObj
-    ));
-  };
-
-  const handleNext = () => {
-    if (currentQuestionIndex < questions.length - 1) {
-      setCurrentQuestionIndex(currentQuestionIndex + 1);
+  const handleStartTest = async () => {
+    if (!testId) return;
+    setIsStarting(true);
+    setError('');
+    try {
+      const res = await testsApi.start(testId);
+      setAttemptId(res.data.id);
+      setAnswers((questions).map(q => ({ questionId: q.id, answer: '' })));
+      setTextFiles({});
+      setCurrentQuestionIndex(0);
+      setPhase('test');
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      setError(msg || 'Не удалось начать тест');
+    } finally {
+      setIsStarting(false);
     }
   };
 
-  const handlePrevious = () => {
-    if (currentQuestionIndex > 0) {
-      setCurrentQuestionIndex(currentQuestionIndex - 1);
-    }
+  const handleAnswerChange = (questionId: string, value: string) => {
+    setAnswers(prev => prev.map(a => a.questionId === questionId ? { ...a, answer: value } : a));
   };
 
   const handleSubmit = async () => {
+    if (!attemptId) return;
     setIsSubmitting(true);
-    
     try {
-      // В реальном приложении отправляем ответы на сервер
-      await new Promise(resolve => setTimeout(resolve, 1000)); // Заглушка
-      setIsCompleted(true);
-    } catch (err: any) {
+      const payload = { answers: answers.map(a => ({ questionId: a.questionId, answer: a.answer })) };
+      const result = await testsApi.submit(testId!, payload);
+      const resultAnswers = result.data?.answers;
+      if (resultAnswers && Object.keys(textFiles).length > 0) {
+        for (const ans of resultAnswers) {
+          const files = textFiles[ans.question?.id || ''];
+          if (files && files.length > 0) {
+            for (const file of files) {
+              try { await testsApi.uploadAnswerFile(ans.id, file); } catch {}
+            }
+          }
+        }
+      }
+      navigate(`/tests/${attemptId}/results`);
+    } catch {
       setError('Ошибка отправки ответов');
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const getCurrentAnswer = (questionId: string) => {
-    return answers.find(a => a.questionId === questionId);
+  const handleTextFileAdd = (questionId: string, e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (files) setTextFiles(prev => ({ ...prev, [questionId]: [...(prev[questionId] || []), ...Array.from(files)] }));
+    const input = fileInputRefs.current[questionId];
+    if (input) input.value = '';
+  };
+
+  const handleTextFileRemove = (questionId: string, idx: number) => {
+    setTextFiles(prev => ({ ...prev, [questionId]: (prev[questionId] || []).filter((_, i) => i !== idx) }));
   };
 
   const renderQuestion = (question: Question) => {
-    const currentAnswer = getCurrentAnswer(question.id);
-    
-    switch (question.type) {
-      case QuestionType.MULTIPLE_CHOICE:
-      case QuestionType.TRUE_FALSE:
-        return (
-          <div className={styles.options}>
-            {question.options?.map((option, index) => (
-              <label key={index} className={styles.optionLabel}>
-                <input
-                  type="radio"
-                  name={`question-${question.id}`}
-                  value={index}
-                  checked={currentAnswer?.answers.includes(index) || false}
-                  onChange={() => handleAnswerChange(question.id, index)}
-                />
-                <span className={styles.optionText}>{option}</span>
-              </label>
-            ))}
-          </div>
-        );
-        
-      case QuestionType.CHECKBOX:
-        return (
-          <div className={styles.options}>
-            {question.options?.map((option, index) => (
-              <label key={index} className={styles.optionLabel}>
-                <input
-                  type="checkbox"
-                  checked={currentAnswer?.answers.includes(index) || false}
-                  onChange={() => handleAnswerChange(question.id, index, true)}
-                />
-                <span className={styles.optionText}>{option}</span>
-              </label>
-            ))}
-          </div>
-        );
-        
-      case QuestionType.TEXT:
-        return (
-          <div className={styles.textAnswer}>
-            <textarea
-              value={currentAnswer?.textAnswer || ''}
-              onChange={(e) => handleTextAnswerChange(question.id, e.target.value)}
-              className={styles.textarea}
-              rows={6}
-              placeholder="Введите ваш ответ..."
-            />
-          </div>
-        );
-        
-      default:
-        return <div>Тип вопроса не поддерживается</div>;
+    const current = answers.find(a => a.questionId === question.id);
+    if (question.type === QuestionType.MULTIPLE_CHOICE || question.type === QuestionType.TRUE_FALSE) {
+      const opts = question.type === QuestionType.TRUE_FALSE && (!question.options || question.options.length === 0)
+        ? ['Верно', 'Неверно'] : question.options || [];
+      return (
+        <div className={styles.options}>
+          {opts.map((option, idx) => (
+            <label key={idx} className={`${styles.optionLabel} ${current?.answer === option ? styles.selected : ''}`}>
+              <input type="radio" name={`q-${question.id}`} value={option} checked={current?.answer === option} onChange={() => handleAnswerChange(question.id, option)} />
+              <span className={styles.optionText}>{option}</span>
+            </label>
+          ))}
+        </div>
+      );
     }
+    const qFiles = textFiles[question.id] || [];
+    return (
+      <div className={styles.textAnswer}>
+        <textarea value={current?.answer || ''} onChange={e => handleAnswerChange(question.id, e.target.value)} className={styles.textarea} rows={6} placeholder="Введите ваш ответ..." />
+        <div className={styles.attachArea}>
+          <label className={styles.attachBtn}>
+            + Прикрепить файл
+            <input ref={el => { fileInputRefs.current[question.id] = el; }} type="file" multiple onChange={e => handleTextFileAdd(question.id, e)} style={{ display: 'none' }} />
+          </label>
+          {qFiles.length > 0 && (
+            <div className={styles.attachedFiles}>
+              {qFiles.map((f, i) => (
+                <div key={i} className={styles.attachedChip}>
+                  <span className={styles.attachedName}>{f.name}</span>
+                  <span className={styles.attachedSize}>{formatFileSize(f.size)}</span>
+                  <button onClick={() => handleTextFileRemove(question.id, i)} className={styles.attachedRemove}>x</button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    );
   };
 
   if (isLoading) {
-    return (
-      <div className={styles.loading}>
-        <div className={styles.spinner}></div>
-        <p>Загрузка теста...</p>
-      </div>
-    );
+    return <div className={styles.loading}><div className={styles.spinner} /><p>Загрузка теста...</p></div>;
   }
 
-  if (error || !test) {
+  if ((error && phase === 'info' && !test) || !test || questions.length === 0) {
     return (
       <div className={styles.container}>
         <div className={styles.error}>
           <h2>Ошибка</h2>
-          <p>{error || 'Тест не найден'}</p>
-          <button onClick={() => navigate('/courses')} className={styles.backBtn}>
-            Вернуться к курсам
-          </button>
+          <p>{error || 'Тест не найден или не содержит вопросов'}</p>
+          <button onClick={() => navigate('/courses')} className={styles.backBtn}>Вернуться к курсам</button>
         </div>
       </div>
     );
   }
 
-  if (isCompleted) {
+  // Info phase: show test details + attempt history
+  if (phase === 'info') {
+    const completedAttempts = attempts.filter(a => a.completed);
+    const maxAttempts = test.maxAttempts;
+    const canStart = maxAttempts === null || maxAttempts === undefined || completedAttempts.length < maxAttempts;
+    const bestScore = completedAttempts.length > 0
+      ? Math.max(...completedAttempts.map(a => Math.round(a.score ?? 0)))
+      : null;
+
     return (
       <div className={styles.container}>
-        <div className={styles.completed}>
-          <div className={styles.completedIcon}>✅</div>
-          <h2>Тест завершен!</h2>
-          <p>Спасибо за прохождение теста. Результаты будут доступны в вашем личном кабинете.</p>
-          <div className={styles.completedActions}>
-            <button onClick={() => navigate('/courses')} className={styles.backBtn}>
-              Вернуться к курсам
-            </button>
-            <button onClick={() => navigate('/dashboard')} className={styles.dashboardBtn}>
-              Перейти в дашборд
-            </button>
+        <div className={styles.header}>
+          <div className={styles.breadcrumb}>
+            <button onClick={() => navigate('/courses')} className={styles.breadcrumbLink}>Курсы</button>
+            <span className={styles.breadcrumbSeparator}>/</span>
+            <span className={styles.breadcrumbCurrent}>Тест</span>
           </div>
+          <h1 className={styles.title}>{test.title}</h1>
+          {test.description && <p className={styles.subtitle}>{test.description}</p>}
         </div>
+
+        <div className={styles.infoCard}>
+          <div className={styles.infoGrid}>
+            <div className={styles.infoItem}>
+              <span className={styles.infoLabel}>Вопросов</span>
+              <span className={styles.infoValue}>{questions.length}</span>
+            </div>
+            <div className={styles.infoItem}>
+              <span className={styles.infoLabel}>Попыток</span>
+              <span className={styles.infoValue}>
+                {completedAttempts.length}{maxAttempts ? ` / ${maxAttempts}` : ' (без ограничений)'}
+              </span>
+            </div>
+            {bestScore !== null && (
+              <div className={styles.infoItem}>
+                <span className={styles.infoLabel}>Лучший результат</span>
+                <span className={styles.infoValue}>{bestScore}%</span>
+              </div>
+            )}
+          </div>
+
+          {error && <div className={styles.errorBanner}>{error}</div>}
+
+          {canStart ? (
+            <button onClick={handleStartTest} disabled={isStarting} className={styles.startBtn}>
+              {isStarting ? 'Загрузка...' : completedAttempts.length > 0 ? 'Пройти ещё раз' : 'Начать тест'}
+            </button>
+          ) : (
+            <div className={styles.limitReached}>
+              Достигнут лимит попыток ({maxAttempts}). Больше попыток нет.
+            </div>
+          )}
+        </div>
+
+        {completedAttempts.length > 0 && (
+          <div className={styles.historySection}>
+            <h2 className={styles.historyTitle}>История попыток</h2>
+            <div className={styles.historyList}>
+              {completedAttempts.map((a, i) => (
+                <Link key={a.id} to={`/tests/${a.id}/results`} className={styles.historyItem}>
+                  <span className={styles.historyNum}>Попытка {completedAttempts.length - i}</span>
+                  <span className={styles.historyScore}>{Math.round(a.score ?? 0)}%</span>
+                  <span className={styles.historyDate}>{formatDate(a.updatedAt)}</span>
+                  <span className={styles.historyArrow}>→</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     );
   }
 
+  // Test phase
   const currentQuestion = questions[currentQuestionIndex];
   const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
 
@@ -252,50 +256,32 @@ const TestTakePage: React.FC = () => {
     <div className={styles.container}>
       <div className={styles.header}>
         <div className={styles.breadcrumb}>
-          <button onClick={() => navigate('/courses')} className={styles.breadcrumbLink}>
-            Курсы
-          </button>
+          <button onClick={() => navigate('/courses')} className={styles.breadcrumbLink}>Курсы</button>
           <span className={styles.breadcrumbSeparator}>/</span>
           <span className={styles.breadcrumbCurrent}>Тест</span>
         </div>
-        
         <h1 className={styles.title}>{test.title}</h1>
-        {test.description && (
-          <p className={styles.subtitle}>{test.description}</p>
-        )}
       </div>
 
       <div className={styles.progress}>
         <div className={styles.progressBar}>
-          <div 
-            className={styles.progressFill} 
-            style={{ width: `${progress}%` }}
-          ></div>
+          <div className={styles.progressFill} style={{ width: `${progress}%` }} />
         </div>
-        <div className={styles.progressText}>
-          Вопрос {currentQuestionIndex + 1} из {questions.length}
-        </div>
+        <div className={styles.progressText}>Вопрос {currentQuestionIndex + 1} из {questions.length}</div>
       </div>
 
       <div className={styles.content}>
         <div className={styles.questionCard}>
           <div className={styles.questionHeader}>
-            <h2 className={styles.questionTitle}>
-              Вопрос {currentQuestionIndex + 1}
-            </h2>
+            <h2 className={styles.questionTitle}>Вопрос {currentQuestionIndex + 1}</h2>
             <div className={styles.questionMeta}>
               <span className={styles.questionType}>
-                {question.type === QuestionType.MULTIPLE_CHOICE && '🔘 Множественный выбор'}
-                {question.type === QuestionType.CHECKBOX && '☑️ Несколько вариантов'}
-                {question.type === QuestionType.TRUE_FALSE && '❌ Верно/Неверно'}
-                {question.type === QuestionType.TEXT && '📝 Текстовый ответ'}
-              </span>
-              <span className={styles.questionPoints}>
-                {currentQuestion.points} баллов
+                {currentQuestion.type === QuestionType.MULTIPLE_CHOICE && 'Множественный выбор'}
+                {currentQuestion.type === QuestionType.TRUE_FALSE && 'Верно/Неверно'}
+                {currentQuestion.type === QuestionType.TEXT && 'Текстовый ответ'}
               </span>
             </div>
           </div>
-          
           <div className={styles.questionContent}>
             <p className={styles.questionText}>{currentQuestion.text}</p>
             {renderQuestion(currentQuestion)}
@@ -303,43 +289,18 @@ const TestTakePage: React.FC = () => {
         </div>
 
         <div className={styles.navigation}>
-          <button
-            onClick={handlePrevious}
-            disabled={currentQuestionIndex === 0}
-            className={styles.navButton}
-          >
-            ← Предыдущий
-          </button>
-          
+          <button onClick={() => setCurrentQuestionIndex(i => i - 1)} disabled={currentQuestionIndex === 0} className={styles.navButton}>Предыдущий</button>
           <div className={styles.navCenter}>
-            {questions.map((_, index) => (
-              <button
-                key={index}
-                onClick={() => setCurrentQuestionIndex(index)}
-                className={`${styles.pageButton} ${
-                  index === currentQuestionIndex ? styles.active : ''
-                }`}
-              >
-                {index + 1}
-              </button>
+            {questions.map((_, idx) => (
+              <button key={idx} onClick={() => setCurrentQuestionIndex(idx)} className={`${styles.pageButton} ${idx === currentQuestionIndex ? styles.active : ''}`}>{idx + 1}</button>
             ))}
           </div>
-          
           {currentQuestionIndex === questions.length - 1 ? (
-            <button
-              onClick={handleSubmit}
-              disabled={isSubmitting}
-              className={styles.submitButton}
-            >
+            <button onClick={handleSubmit} disabled={isSubmitting} className={styles.submitButton}>
               {isSubmitting ? 'Отправка...' : 'Завершить тест'}
             </button>
           ) : (
-            <button
-              onClick={handleNext}
-              className={styles.navButton}
-            >
-              Следующий →
-            </button>
+            <button onClick={() => setCurrentQuestionIndex(i => i + 1)} className={styles.navButton}>Следующий</button>
           )}
         </div>
       </div>

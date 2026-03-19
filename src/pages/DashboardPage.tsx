@@ -1,50 +1,76 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { UserRole, type Course, type TestAttempt } from '../types';
+import { UserRole, CourseStatus, type Course, type TestAttempt } from '../types';
 import { coursesApi, usersApi } from '../api/client';
 import styles from './DashboardPage.module.css';
 
+interface Enrollment {
+  id: string;
+  course: Course;
+  enrolledAt: string;
+}
+
+const STATUS_LABELS: Record<string, string> = {
+  DRAFT: 'Черновик',
+  PUBLISHED: 'Опубликован',
+  ARCHIVED: 'В архиве',
+};
+
 const DashboardPage: React.FC = () => {
   const { user } = useAuth();
-  const [courses, setCourses] = useState<Course[]>([]);
-  const [enrollments, setEnrollments] = useState<any[]>([]);
+  const [myCourses, setMyCourses] = useState<Course[]>([]);
+  const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
   const [testAttempts, setTestAttempts] = useState<TestAttempt[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+
+  const isTeacher = user?.role === UserRole.TEACHER;
+  const isAdmin = user?.role === UserRole.ADMIN;
+  const isStudent = user?.role === UserRole.STUDENT;
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [coursesResponse, enrollmentsResponse, testAttemptsResponse] = await Promise.all([
-          coursesApi.getAll(),
-          usersApi.getEnrollments(),
-          usersApi.getTestAttempts(),
-        ]);
+        const promises: Promise<unknown>[] = [];
 
-        setCourses(coursesResponse.data);
-        setEnrollments(enrollmentsResponse.data);
-        setTestAttempts(testAttemptsResponse.data);
-      } catch (error) {
-        console.error('Ошибка загрузки данных:', error);
+        if (isTeacher && user) {
+          promises.push(
+            coursesApi.getAll({ teacherId: user.id, status: 'ALL' }).then(r => setMyCourses(r.data)),
+          );
+        }
+
+        if (isStudent) {
+          promises.push(
+            usersApi.getEnrollments().then(r => setEnrollments(r.data)),
+          );
+        }
+
+        promises.push(
+          usersApi.getTestAttempts().then(r => setTestAttempts(r.data)).catch(() => {}),
+        );
+
+        await Promise.all(promises);
+      } catch {
+        /* handled by empty states */
       } finally {
         setIsLoading(false);
       }
     };
-
     fetchData();
-  }, []);
+  }, [user, isTeacher, isStudent]);
 
   if (isLoading) {
     return (
       <div className={styles.loading}>
-        <div className={styles.spinner}></div>
+        <div className={styles.spinner} />
         <p>Загрузка...</p>
       </div>
     );
   }
 
-  const isTeacher = user?.role === UserRole.TEACHER;
   const recentAttempts = testAttempts.slice(0, 5);
+  const teacherDrafts = myCourses.filter(c => c.status === CourseStatus.DRAFT);
+  const teacherPublished = myCourses.filter(c => c.status === CourseStatus.PUBLISHED);
 
   return (
     <div className={styles.container}>
@@ -53,109 +79,117 @@ const DashboardPage: React.FC = () => {
           Добро пожаловать, {user?.firstName}!
         </h1>
         <p className={styles.subtitle}>
-          {isTeacher ? 'Панель преподавателя' : 'Панель студента'}
+          {isAdmin ? 'Панель администратора' : isTeacher ? 'Панель преподавателя' : 'Панель студента'}
         </p>
       </div>
 
       <div className={styles.grid}>
-        {/* Статистика */}
         <div className={styles.stats}>
           <h2 className={styles.sectionTitle}>Статистика</h2>
           <div className={styles.statsGrid}>
             <div className={styles.statCard}>
               <div className={styles.statNumber}>
-                {isTeacher ? courses.length : enrollments.length}
+                {isTeacher ? myCourses.length : enrollments.length}
               </div>
               <div className={styles.statLabel}>
                 {isTeacher ? 'Мои курсы' : 'Записанные курсы'}
               </div>
             </div>
+            {isTeacher && (
+              <div className={styles.statCard}>
+                <div className={styles.statNumber}>{teacherDrafts.length}</div>
+                <div className={styles.statLabel}>Черновики</div>
+              </div>
+            )}
             <div className={styles.statCard}>
-              <div className={styles.statNumber}>
-                {testAttempts.length}
-              </div>
+              <div className={styles.statNumber}>{testAttempts.length}</div>
               <div className={styles.statLabel}>
-                Пройденные тесты
-              </div>
-            </div>
-            <div className={styles.statCard}>
-              <div className={styles.statNumber}>
-                {testAttempts.filter(t => t.completed).length}
-              </div>
-              <div className={styles.statLabel}>
-                Завершенные тесты
+                {isTeacher ? 'Попытки тестов' : 'Пройденные тесты'}
               </div>
             </div>
           </div>
         </div>
 
-        {/* Курсы */}
         <div className={styles.courses}>
           <div className={styles.sectionHeader}>
             <h2 className={styles.sectionTitle}>
-              {isTeacher ? 'Мои курсы' : 'Доступные курсы'}
+              {isTeacher ? 'Мои курсы' : 'Мои записи'}
             </h2>
             {isTeacher && (
               <Link to="/create-course" className={styles.createBtn}>
-                Создать курс
+                + Создать курс
               </Link>
             )}
           </div>
 
           <div className={styles.coursesGrid}>
-            {(isTeacher ? courses : courses.filter(course => 
-              enrollments.some(e => e.course.id === course.id)
-            )).slice(0, 6).map((course) => (
-              <Link
-                key={course.id}
-                to={`/courses/${course.id}`}
-                className={styles.courseCard}
-              >
-                <h3 className={styles.courseTitle}>{course.title}</h3>
-                <p className={styles.courseDescription}>
-                  {course.description || 'Описание отсутствует'}
-                </p>
-                <div className={styles.courseMeta}>
-                  <span className={styles.courseAuthor}>
-                    {course.creator.firstName} {course.creator.lastName}
-                  </span>
-                  {course._count && (
-                    <span className={styles.courseStudents}>
-                      {course._count.enrollments} студентов
+            {isTeacher ? (
+              myCourses.length > 0 ? myCourses.slice(0, 6).map(course => (
+                <Link key={course.id} to={`/courses/${course.id}`} className={styles.courseCard}>
+                  <div className={styles.courseCardHeader}>
+                    <h3 className={styles.courseTitle}>{course.title}</h3>
+                    <span className={`${styles.statusBadge} ${styles[`status_${course.status}`]}`}>
+                      {STATUS_LABELS[course.status] || course.status}
                     </span>
-                  )}
+                  </div>
+                  <p className={styles.courseDescription}>
+                    {course.description || 'Описание отсутствует'}
+                  </p>
+                  <div className={styles.courseMeta}>
+                    {course._count && (
+                      <span className={styles.courseStudents}>
+                        {course._count.enrollments} студентов
+                      </span>
+                    )}
+                  </div>
+                </Link>
+              )) : (
+                <div className={styles.emptyState}>
+                  <p>У вас пока нет курсов.</p>
+                  <Link to="/create-course" className={styles.createBtn}>Создать первый курс</Link>
                 </div>
-              </Link>
-            ))}
+              )
+            ) : (
+              enrollments.length > 0 ? enrollments.slice(0, 6).map(enrollment => (
+                <Link key={enrollment.id} to={`/courses/${enrollment.course.id}`} className={styles.courseCard}>
+                  <h3 className={styles.courseTitle}>{enrollment.course.title}</h3>
+                  <p className={styles.courseDescription}>
+                    {enrollment.course.description || 'Описание отсутствует'}
+                  </p>
+                  <div className={styles.courseMeta}>
+                    <span className={styles.courseAuthor}>
+                      {enrollment.course.creator?.firstName} {enrollment.course.creator?.lastName}
+                    </span>
+                  </div>
+                </Link>
+              )) : (
+                <div className={styles.emptyState}>
+                  <p>Вы пока не записаны ни на один курс.</p>
+                  <Link to="/courses" className={styles.createBtn}>Перейти в каталог</Link>
+                </div>
+              )
+            )}
           </div>
 
-          {courses.length > 6 && (
+          {((isTeacher && myCourses.length > 6) || (isStudent && enrollments.length > 6)) && (
             <div className={styles.viewAll}>
-              <Link to="/courses" className={styles.viewAllLink}>
-                Посмотреть все курсы
-              </Link>
+              <Link to="/courses" className={styles.viewAllLink}>Посмотреть все</Link>
             </div>
           )}
         </div>
 
-        {/* Последние тесты */}
-        {!isTeacher && recentAttempts.length > 0 && (
+        {recentAttempts.length > 0 && (
           <div className={styles.recentTests}>
             <h2 className={styles.sectionTitle}>Последние тесты</h2>
             <div className={styles.testsList}>
-              {recentAttempts.map((attempt) => (
+              {recentAttempts.map(attempt => (
                 <div key={attempt.id} className={styles.testItem}>
                   <div className={styles.testInfo}>
                     <h4 className={styles.testTitle}>{attempt.test.title}</h4>
-                    <p className={styles.testCourse}>
-                      {attempt.test.title}
-                    </p>
                   </div>
                   <div className={styles.testScore}>
                     {attempt.completed ? (
-                      <span className={styles.score}>
-                        {attempt.score?.toFixed(1)}%
-                      </span>
+                      <span className={styles.score}>{attempt.score?.toFixed(1)}%</span>
                     ) : (
                       <span className={styles.incomplete}>Не завершен</span>
                     )}
