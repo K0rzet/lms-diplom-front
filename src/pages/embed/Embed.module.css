@@ -31,6 +31,62 @@
   padding: 24px;
 }
 
+/* ─── Навигация (назад + хлебные крошки) ─── */
+.embedNav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #f0f0f5;
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #6c63ff;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.92rem;
+  padding: 6px 12px;
+  border-radius: 8px;
+  transition: all 0.2s;
+  align-self: flex-start;
+}
+
+.backLink:hover {
+  background: #f4f3ff;
+  color: #5a52d5;
+}
+
+.breadcrumbTrail {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  flex-wrap: wrap;
+}
+
+.breadcrumbLink {
+  color: #6c63ff;
+  text-decoration: none;
+  transition: color 0.15s;
+}
+
+.breadcrumbLink:hover {
+  color: #5a52d5;
+  text-decoration: underline;
+}
+
+.breadcrumbSep {
+  color: #bbb;
+}
+
+.breadcrumbCurrent {
+  color: #888;
+}
+
 /* ─── Шапка ─── */
 .header {
   margin-bottom: 24px;
@@ -65,6 +121,44 @@
   margin-bottom: 8px;
 }
 
+/* ─── Course Hero ─── */
+.courseHero {
+  padding: 28px;
+  background: linear-gradient(135deg, #f7f6ff 0%, #eef1ff 100%);
+  border: 1px solid #e4e0ff;
+  border-radius: 16px;
+  margin-bottom: 28px;
+}
+
+.courseTitle {
+  margin: 0 0 12px;
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: #1a1a2e;
+}
+
+.courseMeta {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.courseMetaItem {
+  font-size: 0.88rem;
+  color: #555;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.courseDesc {
+  margin: 0;
+  color: #444;
+  line-height: 1.7;
+  font-size: 0.95rem;
+}
+
 /* ─── Модули и уроки ─── */
 .modulesList {
   display: flex;
@@ -74,21 +168,47 @@
 
 .moduleCard {
   border: 1px solid #e8e8f0;
-  border-radius: 12px;
-  padding: 20px;
-  background: #fafafe;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+}
+
+.moduleHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px 20px;
+  background: #fafaff;
+  border-bottom: 1px solid #f0f0f5;
+}
+
+.moduleOrder {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #6c63ff;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.88rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .moduleTitle {
-  margin: 0 0 8px;
-  font-size: 1.1rem;
+  margin: 0;
+  font-size: 1.08rem;
   color: #2d2d44;
+  font-weight: 700;
 }
 
 .moduleDesc {
   color: #666;
-  font-size: 0.9rem;
-  margin: 0 0 12px;
+  font-size: 0.88rem;
+  margin: 4px 0 0;
+  line-height: 1.5;
 }
 
 .lessonList {
@@ -98,8 +218,7 @@
 }
 
 .lessonItem {
-  padding: 8px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid #f5f5fa;
 }
 
 .lessonItem:last-child {
@@ -107,35 +226,107 @@
 }
 
 .lessonLink {
-  color: #6c63ff;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  color: #333;
   text-decoration: none;
   font-weight: 500;
-  transition: color 0.2s;
+  font-size: 0.95rem;
+  transition: all 0.15s;
 }
 
 .lessonLink:hover {
-  color: #5a52d5;
-  text-decoration: underline;
+  background: #f8f7ff;
+  color: #6c63ff;
+}
+
+.lessonNum {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #ededf5;
+  color: #6c63ff;
+  font-weight: 700;
+  font-size: 0.78rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.lessonArrow {
+  margin-left: auto;
+  color: #ccc;
+  font-size: 0.9rem;
+  transition: transform 0.15s, color 0.15s;
+}
+
+.lessonLink:hover .lessonArrow {
+  transform: translateX(3px);
+  color: #6c63ff;
 }
 
 /* ─── Контент урока ─── */
 .lessonContent {
   line-height: 1.8;
   font-size: 1rem;
+  color: #333;
 }
 
-.lessonContent h1,
-.lessonContent h2,
-.lessonContent h3 {
-  margin-top: 24px;
-  color: #1a1a2e;
+.lessonContent h1 { font-size: 1.5rem; margin: 28px 0 12px; color: #1a1a2e; font-weight: 700; }
+.lessonContent h2 { font-size: 1.3rem; margin: 24px 0 10px; color: #1a1a2e; font-weight: 700; }
+.lessonContent h3 { font-size: 1.15rem; margin: 20px 0 8px; color: #2d2d44; font-weight: 600; }
+
+.lessonContent p {
+  margin: 0 0 16px;
+}
+
+.lessonContent ul, .lessonContent ol {
+  padding-left: 24px;
+  margin: 0 0 16px;
+}
+
+.lessonContent li {
+  margin-bottom: 6px;
+}
+
+.lessonContent blockquote {
+  border-left: 4px solid #6c63ff;
+  background: #f8f7ff;
+  padding: 12px 16px;
+  margin: 16px 0;
+  border-radius: 0 8px 8px 0;
+  color: #444;
+}
+
+.lessonContent table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0;
+}
+
+.lessonContent th,
+.lessonContent td {
+  border: 1px solid #e8e8f0;
+  padding: 10px 12px;
+  text-align: left;
+}
+
+.lessonContent th {
+  background: #f4f4f8;
+  font-weight: 600;
 }
 
 .lessonContent pre {
-  background: #f4f4f8;
-  padding: 16px;
-  border-radius: 8px;
+  background: #1e1e2e;
+  color: #d4d4d4;
+  padding: 16px 20px;
+  border-radius: 10px;
   overflow-x: auto;
+  font-size: 0.9em;
+  margin: 16px 0;
 }
 
 .lessonContent code {
@@ -143,67 +334,139 @@
   padding: 2px 6px;
   border-radius: 4px;
   font-size: 0.9em;
+  color: #6c63ff;
+}
+
+.lessonContent pre code {
+  background: none;
+  padding: 0;
+  color: inherit;
 }
 
 .lessonContent img {
   max-width: 100%;
-  border-radius: 8px;
+  border-radius: 10px;
+  margin: 12px 0;
 }
 
-.attachments {
-  margin-top: 24px;
-  padding-top: 16px;
-  border-top: 1px solid #eee;
-}
-
-.attachments h3 {
-  margin: 0 0 12px;
-  font-size: 1rem;
-}
-
-.attachments ul {
-  list-style: none;
-  padding: 0;
-}
-
-.attachments a {
+.lessonContent a {
   color: #6c63ff;
   text-decoration: none;
 }
 
-.attachments a:hover {
+.lessonContent a:hover {
   text-decoration: underline;
 }
 
+.lessonContent hr {
+  border: none;
+  height: 1px;
+  background: #e8e8f0;
+  margin: 24px 0;
+}
+
+/* ─── Вложения ─── */
+.attachmentsSection {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid #eee;
+}
+
+.sectionHeading {
+  margin: 0 0 14px;
+  font-size: 1.05rem;
+  color: #2d2d44;
+  font-weight: 700;
+}
+
+.attachmentsList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.attachmentItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid #e8e8f0;
+  border-radius: 10px;
+  text-decoration: none;
+  color: #333;
+  transition: all 0.15s;
+}
+
+.attachmentItem:hover {
+  border-color: #6c63ff;
+  background: #faf9ff;
+}
+
+.attachmentIcon {
+  font-size: 1.2rem;
+}
+
+.attachmentName {
+  font-weight: 500;
+  font-size: 0.92rem;
+}
+
+/* ─── Тесты (в уроке) ─── */
 .testsSection {
-  margin-top: 24px;
-  padding-top: 16px;
+  margin-top: 28px;
+  padding-top: 20px;
   border-top: 1px solid #eee;
 }
 
 .testsSection h3 {
-  margin: 0 0 12px;
-  font-size: 1rem;
+  margin: 0 0 14px;
+  font-size: 1.05rem;
+  color: #2d2d44;
+  font-weight: 700;
+}
+
+.testsList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .testCard {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 12px;
-  background: #f4f4ff;
-  border-radius: 8px;
-  margin-bottom: 8px;
+  gap: 6px;
+  padding: 16px 18px;
+  background: #fafaff;
+  border: 1px solid #e8e8f0;
+  border-radius: 12px;
+  text-decoration: none;
+  color: inherit;
+  transition: all 0.2s;
+}
+
+.testCard:hover {
+  border-color: #6c63ff;
+  box-shadow: 0 2px 12px rgba(108, 99, 255, 0.08);
+  transform: translateY(-1px);
 }
 
 .testTitle {
   font-weight: 600;
   color: #2d2d44;
+  font-size: 0.98rem;
 }
 
 .testDesc {
   font-size: 0.85rem;
   color: #666;
+  line-height: 1.4;
+}
+
+.testAction {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #6c63ff;
+  margin-top: 4px;
 }
 
 /* ─── Тест (прохождение) ─── */
@@ -425,24 +688,25 @@
 .catalogCard {
   display: flex;
   flex-direction: column;
-  padding: 20px;
+  padding: 22px;
   border: 1px solid #e8e8f0;
-  border-radius: 12px;
+  border-radius: 14px;
   text-decoration: none;
   color: inherit;
   transition: all 0.2s;
-  background: #fafafe;
+  background: #fafaff;
 }
 
 .catalogCard:hover {
   border-color: #6c63ff;
-  box-shadow: 0 4px 16px rgba(108, 99, 255, 0.1);
+  box-shadow: 0 6px 20px rgba(108, 99, 255, 0.1);
   transform: translateY(-2px);
 }
 
 .catalogTitle {
   margin: 0 0 8px;
   font-size: 1.1rem;
+  font-weight: 700;
   color: #1a1a2e;
 }
 
@@ -493,7 +757,27 @@
     font-size: 1.3rem;
   }
 
+  .courseHero {
+    padding: 18px;
+  }
+
+  .courseTitle {
+    font-size: 1.3rem;
+  }
+
   .catalogGrid {
     grid-template-columns: 1fr;
+  }
+
+  .moduleHeader {
+    padding: 14px 16px;
+  }
+
+  .lessonLink {
+    padding: 12px 16px;
+  }
+
+  .breadcrumbTrail {
+    font-size: 0.75rem;
   }
 }

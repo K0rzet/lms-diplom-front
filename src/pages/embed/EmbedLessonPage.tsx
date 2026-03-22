@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { marked } from 'marked';
 import { embedApi } from '../../api/client';
 import styles from './Embed.module.css';
@@ -34,12 +34,27 @@ const EmbedLessonPage = () => {
   if (error) return <div className={styles.error}>{error}</div>;
   if (!lesson) return <div className={styles.error}>Урок не найден</div>;
 
+  const embedParams = apiKey ? `?apiKey=${apiKey}` : '';
   const htmlContent = lesson.content ? marked.parse(lesson.content) : '';
 
   return (
     <div className={styles.embedContainer}>
+      <nav className={styles.embedNav}>
+        <Link to={`/embed/course/${lesson.course.id}${embedParams}`} className={styles.backLink}>
+          ← {lesson.course.title}
+        </Link>
+        <div className={styles.breadcrumbTrail}>
+          <Link to={`/embed/catalog${embedParams}`} className={styles.breadcrumbLink}>Каталог</Link>
+          <span className={styles.breadcrumbSep}>›</span>
+          <Link to={`/embed/course/${lesson.course.id}${embedParams}`} className={styles.breadcrumbLink}>
+            {lesson.course.title}
+          </Link>
+          <span className={styles.breadcrumbSep}>›</span>
+          <span className={styles.breadcrumbCurrent}>{lesson.module.title}</span>
+        </div>
+      </nav>
+
       <div className={styles.header}>
-        <div className={styles.breadcrumbs}>{lesson.course.title} &rarr; {lesson.module.title}</div>
         <h1 className={styles.title}>{lesson.title}</h1>
       </div>
 
@@ -48,25 +63,33 @@ const EmbedLessonPage = () => {
       )}
 
       {lesson.attachments.length > 0 && (
-        <div className={styles.attachments}>
-          <h3>Материалы</h3>
-          <ul>
+        <div className={styles.attachmentsSection}>
+          <h3 className={styles.sectionHeading}>📎 Материалы</h3>
+          <div className={styles.attachmentsList}>
             {lesson.attachments.map((a) => (
-              <li key={a.id}><a href={a.url} target="_blank" rel="noopener noreferrer">{a.originalName}</a></li>
+              <a key={a.id} href={a.url} target="_blank" rel="noopener noreferrer" className={styles.attachmentItem}>
+                <span className={styles.attachmentIcon}>
+                  {a.mimeType.includes('pdf') ? '📕' : a.mimeType.includes('image') ? '🖼️' : '📄'}
+                </span>
+                <span className={styles.attachmentName}>{a.originalName}</span>
+              </a>
             ))}
-          </ul>
+          </div>
         </div>
       )}
 
       {lesson.tests.length > 0 && (
         <div className={styles.testsSection}>
-          <h3>Тесты</h3>
-          {lesson.tests.map((t) => (
-            <a key={t.id} href={`/embed/test/${t.id}${apiKey ? `?apiKey=${apiKey}` : ''}`} className={styles.testCard} style={{ textDecoration: 'none' }}>
-              <span className={styles.testTitle}>{t.title}</span>
-              {t.description && <span className={styles.testDesc}>{t.description}</span>}
-            </a>
-          ))}
+          <h3 className={styles.sectionHeading}>✅ Тесты</h3>
+          <div className={styles.testsList}>
+            {lesson.tests.map((t) => (
+              <Link key={t.id} to={`/embed/test/${t.id}${embedParams}`} className={styles.testCard}>
+                <span className={styles.testTitle}>{t.title}</span>
+                {t.description && <span className={styles.testDesc}>{t.description}</span>}
+                <span className={styles.testAction}>Пройти тест →</span>
+              </Link>
+            ))}
+          </div>
         </div>
       )}
 

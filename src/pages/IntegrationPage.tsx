@@ -993,7 +993,7 @@ const embedUrl = '${baseUrl}/embed/${embedType}/${selectedId || ':id'}'
                   </div>
                 )}
 
-                {(embedType !== 'catalog' && selectedId) && (
+                {(embedType === 'catalog' || selectedId) && (
                   <div className={styles.previewSection}>
                     <h3 className={styles.sectionTitle}>Предпросмотр</h3>
                     <div className={styles.previewFrame}>

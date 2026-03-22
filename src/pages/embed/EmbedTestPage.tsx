@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { embedApi } from '../../api/client';
 import styles from './Embed.module.css';
 
@@ -76,6 +76,12 @@ const EmbedTestPage = () => {
 
   return (
     <div className={styles.embedContainer}>
+      <nav className={styles.embedNav}>
+        <Link to={`/embed/course/${test.course.id}${apiKey ? `?apiKey=${apiKey}` : ''}`} className={styles.backLink}>
+          ← {test.course.title}
+        </Link>
+      </nav>
+
       <div className={styles.header}>
         <h1 className={styles.title}>{test.title}</h1>
         {test.description && <p className={styles.description}>{test.description}</p>}

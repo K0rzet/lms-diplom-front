@@ -39,28 +39,46 @@ const EmbedCoursePage = () => {
   if (!course) return <div className={styles.error}>Курс не найден</div>;
 
   const embedParams = apiKey ? `?apiKey=${apiKey}` : '';
+  const totalLessons = course.modules.reduce((s, m) => s + m.lessons.length, 0);
 
   return (
     <div className={styles.embedContainer}>
-      <div className={styles.header}>
-        <h1 className={styles.title}>{course.title}</h1>
-        <div className={styles.meta}>
-          <span>Преподаватель: {course.creator.firstName} {course.creator.lastName}</span>
-          <span>{course.studentsCount} студентов</span>
+      <nav className={styles.embedNav}>
+        <Link to={`/embed/catalog${embedParams}`} className={styles.backLink}>
+          ← Каталог курсов
+        </Link>
+      </nav>
+
+      <div className={styles.courseHero}>
+        <h1 className={styles.courseTitle}>{course.title}</h1>
+        <div className={styles.courseMeta}>
+          <span className={styles.courseMetaItem}>
+            👨‍🏫 {course.creator.firstName} {course.creator.lastName}
+          </span>
+          <span className={styles.courseMetaItem}>📦 {course.modules.length} модулей</span>
+          <span className={styles.courseMetaItem}>📄 {totalLessons} уроков</span>
+          <span className={styles.courseMetaItem}>👥 {course.studentsCount} студентов</span>
         </div>
-        {course.description && <p className={styles.description}>{course.description}</p>}
+        {course.description && <p className={styles.courseDesc}>{course.description}</p>}
       </div>
 
       <div className={styles.modulesList}>
         {course.modules.map((mod) => (
           <div key={mod.id} className={styles.moduleCard}>
-            <h3 className={styles.moduleTitle}>Модуль {mod.order}: {mod.title}</h3>
-            {mod.description && <p className={styles.moduleDesc}>{mod.description}</p>}
+            <div className={styles.moduleHeader}>
+              <span className={styles.moduleOrder}>{mod.order}</span>
+              <div>
+                <h3 className={styles.moduleTitle}>{mod.title}</h3>
+                {mod.description && <p className={styles.moduleDesc}>{mod.description}</p>}
+              </div>
+            </div>
             <ul className={styles.lessonList}>
-              {mod.lessons.map((lesson) => (
+              {mod.lessons.map((lesson, idx) => (
                 <li key={lesson.id} className={styles.lessonItem}>
                   <Link to={`/embed/lesson/${lesson.id}${embedParams}`} className={styles.lessonLink}>
-                    {lesson.title}
+                    <span className={styles.lessonNum}>{idx + 1}</span>
+                    <span>{lesson.title}</span>
+                    <span className={styles.lessonArrow}>→</span>
                   </Link>
                 </li>
               ))}

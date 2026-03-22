@@ -12,6 +12,9 @@ interface CatalogCourse {
   modulesCount: number;
 }
 
+const stripHtml = (text: string) =>
+  text.replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/gi, ' ').replace(/\s+/g, ' ').trim();
+
 const EmbedCatalogPage = () => {
   const [searchParams] = useSearchParams();
   const apiKey = searchParams.get('apiKey') || '';
@@ -30,26 +33,30 @@ const EmbedCatalogPage = () => {
 
   return (
     <div className={styles.embedContainer}>
-      <div className={styles.header}>
-        <h1 className={styles.title}>Каталог курсов</h1>
+      <div className={styles.courseHero} style={{ marginBottom: 24 }}>
+        <h1 className={styles.courseTitle}>Каталог курсов</h1>
+        <p className={styles.courseDesc}>Доступные курсы для изучения</p>
       </div>
 
       <div className={styles.catalogGrid}>
-        {courses.map((course) => (
-          <Link key={course.id} to={`/embed/course/${course.id}${embedParams}`} className={styles.catalogCard}>
-            <h3 className={styles.catalogTitle}>{course.title}</h3>
-            {course.description && (
-              <p className={styles.catalogDesc}>
-                {course.description.length > 120 ? course.description.slice(0, 120) + '...' : course.description}
-              </p>
-            )}
-            <div className={styles.catalogMeta}>
-              <span>{course.creator.firstName} {course.creator.lastName}</span>
-              <span>{course.modulesCount} модулей</span>
-              <span>{course.studentsCount} студентов</span>
-            </div>
-          </Link>
-        ))}
+        {courses.map((course) => {
+          const desc = course.description ? stripHtml(course.description) : '';
+          return (
+            <Link key={course.id} to={`/embed/course/${course.id}${embedParams}`} className={styles.catalogCard}>
+              <h3 className={styles.catalogTitle}>{course.title}</h3>
+              {desc && (
+                <p className={styles.catalogDesc}>
+                  {desc.length > 120 ? desc.slice(0, 120) + '...' : desc}
+                </p>
+              )}
+              <div className={styles.catalogMeta}>
+                <span>👨‍🏫 {course.creator.firstName} {course.creator.lastName}</span>
+                <span>📦 {course.modulesCount} модулей</span>
+                <span>👥 {course.studentsCount} студентов</span>
+              </div>
+            </Link>
+          );
+        })}
         {courses.length === 0 && <p className={styles.empty}>Нет доступных курсов</p>}
       </div>
 
