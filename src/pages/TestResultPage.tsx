@@ -30,6 +30,7 @@ interface AttemptData {
   test: {
     id: string;
     title: string;
+    type?: string;
     questions: { id: string }[];
     lesson?: {
       module?: {
@@ -136,10 +137,11 @@ const TestResultPage: React.FC = () => {
     );
   }
 
+  const isSurvey = attempt.test.type === 'SURVEY';
   const score = Math.round(attempt.score ?? 0);
   const totalQuestions = attempt.test.questions.length;
   const correctAnswers = attempt.answers.filter(a => a.isCorrect === true).length;
-  const pendingAI = attempt.answers.some(a => a.isCorrect === null);
+  const pendingAI = !isSurvey && attempt.answers.some(a => a.isCorrect === null);
   const scoreGrade = getScoreGrade(score);
 
   const courseId = attempt.test.lesson?.module?.course?.id;
@@ -168,30 +170,40 @@ const TestResultPage: React.FC = () => {
         </div>
 
         <div className={styles.scoreSection}>
-          <div className={`${styles.scoreCircle} ${scoreGrade.class}`}>
-            <span className={styles.scoreEmoji}>{scoreGrade.emoji}</span>
-            <span className={styles.scoreValue}>{score}%</span>
-            <span className={styles.scoreLabel}>{scoreGrade.grade}</span>
-          </div>
-
-          <div className={styles.statsGrid}>
-            <div className={styles.statItem}>
-              <span className={styles.statIcon}>✓</span>
-              <div className={styles.statInfo}>
-                <span className={styles.statValue}>{correctAnswers}/{totalQuestions}</span>
-                <span className={styles.statLabel}>правильных</span>
-              </div>
+          {isSurvey ? (
+            <div className={`${styles.scoreCircle} ${styles.gradeExcellent}`}>
+              <span className={styles.scoreEmoji}>✅</span>
+              <span className={styles.scoreValue}>Готово</span>
+              <span className={styles.scoreLabel}>Спасибо за участие!</span>
             </div>
-            {pendingAI && (
-              <div className={styles.statItem}>
-                <span className={styles.statIcon}>⏳</span>
-                <div className={styles.statInfo}>
-                  <span className={styles.statValue}>AI</span>
-                  <span className={styles.statLabel}>проверяет</span>
-                </div>
+          ) : (
+            <>
+              <div className={`${styles.scoreCircle} ${scoreGrade.class}`}>
+                <span className={styles.scoreEmoji}>{scoreGrade.emoji}</span>
+                <span className={styles.scoreValue}>{score}%</span>
+                <span className={styles.scoreLabel}>{scoreGrade.grade}</span>
               </div>
-            )}
-          </div>
+
+              <div className={styles.statsGrid}>
+                <div className={styles.statItem}>
+                  <span className={styles.statIcon}>✓</span>
+                  <div className={styles.statInfo}>
+                    <span className={styles.statValue}>{correctAnswers}/{totalQuestions}</span>
+                    <span className={styles.statLabel}>правильных</span>
+                  </div>
+                </div>
+                {pendingAI && (
+                  <div className={styles.statItem}>
+                    <span className={styles.statIcon}>⏳</span>
+                    <div className={styles.statInfo}>
+                      <span className={styles.statValue}>AI</span>
+                      <span className={styles.statLabel}>проверяет</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
         </div>
 
         {pendingAI && (
@@ -221,13 +233,15 @@ const TestResultPage: React.FC = () => {
             {attempt.answers.map((answer, index) => (
               <div
                 key={answer.id}
-                className={`${styles.answerCard} ${answer.isCorrect === true ? styles.correct : answer.isCorrect === false ? styles.incorrect : styles.pending}`}
+                className={`${styles.answerCard} ${isSurvey ? styles.pending : (answer.isCorrect === true ? styles.correct : answer.isCorrect === false ? styles.incorrect : styles.pending)}`}
               >
                 <div className={styles.answerHeader}>
                   <span className={styles.questionNumber}>Вопрос {index + 1}</span>
-                  <span className={`${styles.answerStatus} ${answer.isCorrect === true ? styles.statusCorrect : answer.isCorrect === false ? styles.statusIncorrect : styles.statusPending}`}>
-                    {answer.isCorrect === true ? '✓ Верно' : answer.isCorrect === false ? '✗ Неверно' : '⏳ Проверяется'}
-                  </span>
+                  {!isSurvey && (
+                    <span className={`${styles.answerStatus} ${answer.isCorrect === true ? styles.statusCorrect : answer.isCorrect === false ? styles.statusIncorrect : styles.statusPending}`}>
+                      {answer.isCorrect === true ? '✓ Верно' : answer.isCorrect === false ? '✗ Неверно' : '⏳ Проверяется'}
+                    </span>
+                  )}
                 </div>
 
                 <p className={styles.questionText}>{answer.question.text}</p>
@@ -239,7 +253,7 @@ const TestResultPage: React.FC = () => {
                       {answer.text}
                     </span>
                   </div>
-                  {answer.isCorrect === false && answer.question.type !== 'TEXT' && (
+                  {!isSurvey && answer.isCorrect === false && answer.question.type !== 'TEXT' && (
                     <div className={styles.answerRow}>
                       <span className={styles.answerLabel}>Правильный ответ:</span>
                       <span className={`${styles.answerValue} ${styles.correctText}`}>
@@ -280,7 +294,7 @@ const TestResultPage: React.FC = () => {
         </div>
       )}
 
-      <div className={styles.aiSection}>
+      {!isSurvey && <div className={styles.aiSection}>
         <div className={styles.aiHeader}>
           <h2 className={styles.sectionTitle}>🤖 AI-Рекомендации</h2>
           {!aiRecommendations && (
@@ -311,7 +325,7 @@ const TestResultPage: React.FC = () => {
             <p>Получите персонализированные рекомендации от AI на основе ваших ответов</p>
           </div>
         )}
-      </div>
+      </div>}
 
       {allAttempts.length > 1 && (
         <div className={styles.historySection}>
@@ -339,9 +353,13 @@ const TestResultPage: React.FC = () => {
           <Link to={`/courses/${courseId}`} className={styles.backToCourseBtn}>
             ← Вернуться к курсу
           </Link>
-        ) : (
+        ) : attempt.test.lesson ? (
           <Link to="/courses" className={styles.backToCourseBtn}>
             ← Вернуться к курсам
+          </Link>
+        ) : (
+          <Link to="/my-tests" className={styles.backToCourseBtn}>
+            ← Вернуться к тестам
           </Link>
         )}
       </div>

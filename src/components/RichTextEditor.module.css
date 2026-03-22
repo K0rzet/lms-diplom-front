@@ -151,6 +151,96 @@
   margin: 0.75rem 0;
 }
 
+/* ─── Resizable Image ─── */
+.editorContent :global(.resizable-image-wrapper) {
+  margin: 0.75rem 0;
+}
+
+.editorContent :global(.resizable-image-container) {
+  border: 2px solid transparent;
+  border-radius: 10px;
+  transition: border-color 0.15s;
+  cursor: default;
+}
+
+.editorContent :global(.resizable-image-container.selected) {
+  border-color: var(--color-primary, #6366f1);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+}
+
+.editorContent :global(.resize-handle) {
+  position: absolute;
+  top: 0;
+  width: 8px;
+  height: 100%;
+  cursor: ew-resize;
+  z-index: 10;
+}
+
+.editorContent :global(.resize-handle-right) {
+  right: -4px;
+}
+
+.editorContent :global(.resize-handle-right)::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 1px;
+  transform: translateY(-50%);
+  width: 4px;
+  height: 40px;
+  background: var(--color-primary, #6366f1);
+  border-radius: 3px;
+  opacity: 0.7;
+  transition: opacity 0.15s, height 0.15s;
+}
+
+.editorContent :global(.resize-handle-right):hover::after {
+  opacity: 1;
+  height: 60px;
+}
+
+.editorContent :global(.resize-toolbar) {
+  position: absolute;
+  bottom: -36px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 2px;
+  background: rgba(15, 15, 35, 0.95);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  padding: 3px;
+  z-index: 20;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  animation: resizeToolbarIn 0.12s ease;
+}
+
+@keyframes resizeToolbarIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(-4px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+.editorContent :global(.resize-preset-btn) {
+  padding: 4px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-secondary, #a0a0b0);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.1s;
+  font-family: inherit;
+  white-space: nowrap;
+}
+
+.editorContent :global(.resize-preset-btn):hover {
+  background: rgba(99, 102, 241, 0.2);
+  color: #c4b5fd;
+}
+
 .editorContent :global(.tiptap hr) {
   border: none;
   border-top: 1px solid var(--color-border);

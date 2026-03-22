@@ -33,6 +33,17 @@ export enum TestStatus {
   PUBLISHED = 'PUBLISHED',
 }
 
+export enum TestType {
+  TEST = 'TEST',
+  SURVEY = 'SURVEY',
+}
+
+export enum TestAccess {
+  ENROLLED = 'ENROLLED',
+  AUTH_LINK = 'AUTH_LINK',
+  PUBLIC = 'PUBLIC',
+}
+
 export interface User {
   id: string;
   email: string;
@@ -196,10 +207,17 @@ export interface Test {
   title: string;
   description?: string;
   status: TestStatus;
+  type: TestType;
+  access: TestAccess;
+  isEmbeddable?: boolean;
   maxAttempts?: number | null;
+  creatorId: string;
+  lessonId?: string | null;
   createdAt: string;
   updatedAt: string;
   questions?: Question[];
+  lesson?: { id: string; title: string; module?: { id: string; title: string; course?: { id: string; title: string } } };
+  _count?: { questions: number; attempts: number };
 }
 
 export interface TestAttemptSummary {
@@ -215,8 +233,9 @@ export interface Question {
   text: string;
   type: QuestionType;
   options: string[];
-  correctAnswer: string;
+  correctAnswer?: string;
   explanation?: string;
+  showStats?: boolean;
   order?: number;
   createdAt?: string;
   updatedAt?: string;

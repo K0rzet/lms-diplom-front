@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { UserRole, QuestionType } from '../types';
-import { testsApi } from '../api/client';
+import { UserRole, QuestionType, TestType, TestAccess } from '../types';
+import { testsApi, aiApi } from '../api/client';
 import styles from './TestQuestionsPage.module.css';
 
 interface QuestionForm {
@@ -12,6 +12,7 @@ interface QuestionForm {
   options: string[];
   correctAnswer: string;
   explanation?: string;
+  showStats?: boolean;
   order: number;
 }
 
@@ -20,7 +21,7 @@ const TestQuestionsPage: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  const [test, setTest] = useState<{ id: string; title: string; status: string; maxAttempts?: number | null } | null>(null);
+  const [test, setTest] = useState<{ id: string; title: string; status: string; maxAttempts?: number | null; type?: string; access?: string; lessonId?: string | null } | null>(null);
   const [questions, setQuestions] = useState<QuestionForm[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
@@ -33,6 +34,8 @@ const TestQuestionsPage: React.FC = () => {
   const [lessonId, setLessonId] = useState<string | null>(null);
   const [maxAttemptsInput, setMaxAttemptsInput] = useState('');
   const [isSavingSettings, setIsSavingSettings] = useState(false);
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [isPromptGenerating, setIsPromptGenerating] = useState(false);
 
   const questionTypeLabels: Record<string, { label: string; icon: string }> = {
     MULTIPLE_CHOICE: { label: 'Множественный выбор', icon: '🔘' },
@@ -46,17 +49,18 @@ const TestQuestionsPage: React.FC = () => {
       try {
         const response = await testsApi.getById(testId);
         const data = response.data;
-        setTest({ id: data.id, title: data.title, status: data.status, maxAttempts: data.maxAttempts ?? null });
+        setTest({ id: data.id, title: data.title, status: data.status, maxAttempts: data.maxAttempts ?? null, type: data.type, access: data.access, lessonId: data.lessonId });
         setMaxAttemptsInput(data.maxAttempts ? String(data.maxAttempts) : '');
         if (data.lessonId) setLessonId(data.lessonId);
         setQuestions(
-          (data.questions || []).map((q: QuestionForm, idx: number) => ({
+          (data.questions || []).map((q: QuestionForm & { showStats?: boolean }, idx: number) => ({
             id: q.id,
             text: q.text,
             type: q.type,
             options: q.options || [],
             correctAnswer: q.correctAnswer || '',
             explanation: q.explanation || '',
+            showStats: q.showStats ?? false,
             order: q.order ?? idx + 1,
           })),
         );
@@ -104,27 +108,31 @@ const TestQuestionsPage: React.FC = () => {
     if (!testId) return;
     setIsSaving(true);
     try {
+      const isSurvey = test?.type === 'SURVEY';
       for (const q of questions) {
         if (q.id?.startsWith('new-') || !q.id) {
           await testsApi.createQuestion(testId, {
             text: q.text,
             type: q.type,
             options: q.options,
-            correctAnswer: q.correctAnswer,
+            correctAnswer: isSurvey ? undefined : q.correctAnswer,
             explanation: q.explanation,
+            showStats: q.showStats,
+            order: q.order,
           });
         }
       }
       const response = await testsApi.getById(testId);
       const data = response.data;
       setQuestions(
-        (data.questions || []).map((q: QuestionForm, idx: number) => ({
+        (data.questions || []).map((q: QuestionForm & { showStats?: boolean }, idx: number) => ({
           id: q.id,
           text: q.text,
           type: q.type,
           options: q.options || [],
           correctAnswer: q.correctAnswer || '',
           explanation: q.explanation || '',
+          showStats: q.showStats ?? false,
           order: q.order ?? idx + 1,
         })),
       );
@@ -169,10 +177,36 @@ const TestQuestionsPage: React.FC = () => {
         }));
         setQuestions(prev => [...prev, ...newQs]);
       }
-    } catch {
-      setError('Ошибка AI-генерации вопросов. Убедитесь, что Ollama запущена.');
+    } catch (err: any) {
+      setError(err?.response?.data?.message || 'Ошибка AI-генерации вопросов. Убедитесь, что Ollama запущена.');
     } finally {
       setIsGenerating(false);
+    }
+  };
+
+  const handleAIGenerateByPrompt = async () => {
+    if (!aiPrompt.trim()) return;
+    setIsPromptGenerating(true);
+    try {
+      const res = await aiApi.generateQuestionsByPrompt(aiPrompt, aiCount, test?.type === 'SURVEY');
+      const generated = res.data.questions || [];
+      if (Array.isArray(generated)) {
+        const newQs: QuestionForm[] = generated.map((q: QuestionForm, i: number) => ({
+          id: `new-${Date.now()}-${i}`,
+          text: q.text,
+          type: q.type || QuestionType.MULTIPLE_CHOICE,
+          options: q.options || [],
+          correctAnswer: q.correctAnswer || '',
+          explanation: q.explanation || '',
+          order: questions.length + i + 1,
+        }));
+        setQuestions(prev => [...prev, ...newQs]);
+        setAiPrompt('');
+      }
+    } catch (err: any) {
+      setError(err?.response?.data?.message || 'Ошибка AI-генерации. Убедитесь, что Ollama запущена.');
+    } finally {
+      setIsPromptGenerating(false);
     }
   };
 
@@ -231,18 +265,24 @@ const TestQuestionsPage: React.FC = () => {
     <div className={styles.container}>
       <div className={styles.header}>
         <div className={styles.breadcrumb}>
-          <button onClick={() => navigate('/courses')} className={styles.breadcrumbLink}>
-            Курсы
-          </button>
+          {test.lessonId ? (
+            <button onClick={() => navigate('/courses')} className={styles.breadcrumbLink}>Курсы</button>
+          ) : (
+            <button onClick={() => navigate('/my-tests')} className={styles.breadcrumbLink}>Мои тесты</button>
+          )}
           <span className={styles.breadcrumbSeparator}>/</span>
-          <span className={styles.breadcrumbCurrent}>Вопросы теста</span>
+          <span className={styles.breadcrumbCurrent}>Вопросы {test.type === 'SURVEY' ? 'опроса' : 'теста'}</span>
         </div>
-        <h1 className={styles.title}>Вопросы теста</h1>
+        <h1 className={styles.title}>
+          Вопросы {test.type === 'SURVEY' ? 'опроса' : 'теста'}
+          {test.type === 'SURVEY' && <span className={styles.surveyBadge}>Опрос</span>}
+        </h1>
         <p className={styles.subtitle}>{test.title}</p>
+        <Link to={`/tests/${test.id}/statistics`} className={styles.statsLink}>Статистика →</Link>
       </div>
 
       <div className={styles.settingsCard}>
-        <h3 className={styles.settingsTitle}>Настройки теста</h3>
+        <h3 className={styles.settingsTitle}>Настройки {test.type === 'SURVEY' ? 'опроса' : 'теста'}</h3>
         <div className={styles.settingsRow}>
           <label className={styles.settingsLabel}>
             Макс. попыток:
@@ -285,6 +325,23 @@ const TestQuestionsPage: React.FC = () => {
                     </button>
                   </div>
                 )}
+                {!lessonId && (
+                  <div className={styles.aiPromptBlock}>
+                    <p className={styles.aiPromptLabel}>Генерация вопросов по теме (AI)</p>
+                    <div className={styles.aiGenRow}>
+                      <input type="text" value={aiPrompt} onChange={e => setAiPrompt(e.target.value)}
+                        placeholder="Введите тему для генерации..." className={styles.aiPromptInput} />
+                      <select value={aiCount} onChange={e => setAiCount(Number(e.target.value))} className={styles.aiSelect}>
+                        <option value={3}>3</option>
+                        <option value={5}>5</option>
+                        <option value={10}>10</option>
+                      </select>
+                      <button onClick={handleAIGenerateByPrompt} disabled={isPromptGenerating || !aiPrompt.trim()} className={styles.aiGenBtn}>
+                        {isPromptGenerating ? 'AI...' : '✨ Генерация'}
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           ) : (
@@ -315,6 +372,22 @@ const TestQuestionsPage: React.FC = () => {
                   )}
                 </div>
               </div>
+              {!lessonId && (
+                <div className={styles.aiPromptBlock}>
+                  <div className={styles.aiGenRow}>
+                    <input type="text" value={aiPrompt} onChange={e => setAiPrompt(e.target.value)}
+                      placeholder="Тема для AI-генерации вопросов..." className={styles.aiPromptInput} />
+                    <select value={aiCount} onChange={e => setAiCount(Number(e.target.value))} className={styles.aiSelect}>
+                      <option value={3}>3</option>
+                      <option value={5}>5</option>
+                      <option value={10}>10</option>
+                    </select>
+                    <button onClick={handleAIGenerateByPrompt} disabled={isPromptGenerating || !aiPrompt.trim()} className={styles.aiGenBtn}>
+                      {isPromptGenerating ? 'AI генерирует...' : '✨ Генерация по теме'}
+                    </button>
+                  </div>
+                </div>
+              )}
 
               <div className={styles.questions}>
                 {questions.map((question, index) => (
@@ -362,6 +435,7 @@ const TestQuestionsPage: React.FC = () => {
         {showEditor && editingQuestion && (
           <QuestionEditor
             question={editingQuestion}
+            isSurvey={test?.type === 'SURVEY'}
             onSave={handleSaveQuestion}
             onCancel={() => {
               setShowEditor(false);
@@ -376,14 +450,15 @@ const TestQuestionsPage: React.FC = () => {
 
 interface QuestionEditorProps {
   question: QuestionForm;
+  isSurvey?: boolean;
   onSave: (q: QuestionForm) => void;
   onCancel: () => void;
 }
 
-const QuestionEditor: React.FC<QuestionEditorProps> = ({ question, onSave, onCancel }) => {
+const QuestionEditor: React.FC<QuestionEditorProps> = ({ question, isSurvey, onSave, onCancel }) => {
   const [form, setForm] = useState<QuestionForm>({ ...question });
 
-  const handleChange = (field: keyof QuestionForm, value: string | string[] | QuestionType | number) => {
+  const handleChange = (field: keyof QuestionForm, value: string | string[] | QuestionType | number | boolean) => {
     setForm(prev => ({ ...prev, [field]: value }));
   };
 
@@ -433,7 +508,7 @@ const QuestionEditor: React.FC<QuestionEditorProps> = ({ question, onSave, onCan
             >
               <option value="MULTIPLE_CHOICE">Множественный выбор</option>
               <option value="TRUE_FALSE">Верно/Неверно</option>
-              <option value="TEXT">Текстовый ответ</option>
+              {!isSurvey && <option value="TEXT">Текстовый ответ</option>}
             </select>
           </div>
 
@@ -450,15 +525,17 @@ const QuestionEditor: React.FC<QuestionEditorProps> = ({ question, onSave, onCan
                       className={styles.optionInput}
                       placeholder={`Вариант ${idx + 1}`}
                     />
-                    <label className={styles.radioLabel}>
-                      <input
-                        type="radio"
-                        name="correctAnswer"
-                        checked={form.correctAnswer === opt && opt !== ''}
-                        onChange={() => handleChange('correctAnswer', opt)}
-                      />
-                      Правильный
-                    </label>
+                    {!isSurvey && (
+                      <label className={styles.radioLabel}>
+                        <input
+                          type="radio"
+                          name="correctAnswer"
+                          checked={form.correctAnswer === opt && opt !== ''}
+                          onChange={() => handleChange('correctAnswer', opt)}
+                        />
+                        Правильный
+                      </label>
+                    )}
                     <button
                       onClick={() => removeOption(idx)}
                       className={styles.removeOptionBtn}
@@ -477,7 +554,7 @@ const QuestionEditor: React.FC<QuestionEditorProps> = ({ question, onSave, onCan
             </div>
           )}
 
-          {form.type === QuestionType.TEXT && (
+          {!isSurvey && form.type === QuestionType.TEXT && (
             <div className={styles.field}>
               <label>Эталонный ответ</label>
               <textarea
@@ -499,6 +576,19 @@ const QuestionEditor: React.FC<QuestionEditorProps> = ({ question, onSave, onCan
               rows={2}
               placeholder="Пояснение к правильному ответу"
             />
+          </div>
+
+          <div className={styles.toggleField}>
+            <label className={styles.toggleLabel}>
+              <span>Показывать статистику ответов</span>
+              <div
+                className={`${styles.toggleSwitch} ${form.showStats ? styles.toggleOn : ''}`}
+                onClick={() => handleChange('showStats', !form.showStats)}
+              >
+                <div className={styles.toggleKnob} />
+              </div>
+            </label>
+            <p className={styles.toggleHint}>Если включено, пользователь увидит процент выбора каждого варианта</p>
           </div>
 
           <div className={styles.editorActions}>

@@ -6,6 +6,7 @@ import {
   type Course, type Module as ModuleType, type CourseCoAuthor, type EnrollmentRequest, type CourseInvitation, type Group,
 } from '../types';
 import { coursesApi, testsApi, uploadsApi, aiApi, assignmentsApi, groupsApi } from '../api/client';
+import type { CourseStructureSuggestion } from '../api/client';
 import RichTextEditor from '../components/RichTextEditor';
 import styles from './CourseDetailsPage.module.css';
 
@@ -69,6 +70,17 @@ const CourseDetailsPage: React.FC = () => {
   const [isEnrolling, setIsEnrolling] = useState(false);
   const [actionLoading, setActionLoading] = useState('');
   const [aiGenerating, setAiGenerating] = useState(false);
+
+  // AI structure
+  const [aiStructures, setAiStructures] = useState<CourseStructureSuggestion[]>([]);
+  const [aiStructLoading, setAiStructLoading] = useState(false);
+  const [showStructPanel, setShowStructPanel] = useState(false);
+  const [structProgress, setStructProgress] = useState('');
+
+  // AI lesson title suggestions
+  const [aiLessonTitles, setAiLessonTitles] = useState<string[]>([]);
+  const [aiLessonTitleLoading, setAiLessonTitleLoading] = useState(false);
+  const [showLessonTitlePanel, setShowLessonTitlePanel] = useState(false);
 
   // Co-authors
   const [coAuthorEmail, setCoAuthorEmail] = useState('');
@@ -235,6 +247,67 @@ const CourseDetailsPage: React.FC = () => {
       const res = await aiApi.generateLessonContent(lessonTitle);
       setLessonContent(res.data.content);
     } catch { setError('Ошибка генерации контента AI'); } finally { setAiGenerating(false); }
+  };
+
+  const handleSuggestStructure = async () => {
+    if (!course) return;
+    setAiStructLoading(true);
+    setShowStructPanel(true);
+    setAiStructures([]);
+    try {
+      const res = await aiApi.suggestStructure(course.title, course.description || undefined);
+      setAiStructures(res.data.structures);
+    } catch {
+      setAiStructures([]);
+    }
+    setAiStructLoading(false);
+  };
+
+  const handleApplyStructure = async (struct: CourseStructureSuggestion) => {
+    if (!id) return;
+    setShowStructPanel(false);
+    setActionLoading('ai-structure');
+    try {
+      const existingCount = course?.modules?.length || 0;
+      for (let mi = 0; mi < struct.modules.length; mi++) {
+        const mod = struct.modules[mi];
+        setStructProgress(`Модуль ${mi + 1}/${struct.modules.length}: ${mod.title}`);
+        const modRes = await coursesApi.createModule(id, {
+          title: mod.title, description: mod.description, order: existingCount + mi + 1,
+        });
+        const moduleId = modRes.data.id;
+        for (let li = 0; li < mod.lessons.length; li++) {
+          const les = mod.lessons[li];
+          const lesRes = await coursesApi.createLesson(moduleId, { title: les.title, order: li + 1 });
+          if (les.testTopic) {
+            try { await testsApi.create(lesRes.data.id, { title: les.testTopic }); } catch {}
+          }
+        }
+        if (mod.assignmentTopic) {
+          try { await assignmentsApi.create(moduleId, { title: mod.assignmentTopic, order: 1 }); } catch {}
+        }
+      }
+      await fetchCourse();
+    } catch {
+      setError('Ошибка создания структуры');
+    } finally {
+      setActionLoading('');
+      setStructProgress('');
+    }
+  };
+
+  const handleSuggestLessonTitles = async () => {
+    if (!lessonTitle.trim()) return;
+    setAiLessonTitleLoading(true);
+    setShowLessonTitlePanel(true);
+    setAiLessonTitles([]);
+    try {
+      const res = await aiApi.suggestTitles(lessonTitle, lessonTitle);
+      setAiLessonTitles(res.data.titles);
+    } catch {
+      setAiLessonTitles([]);
+    }
+    setAiLessonTitleLoading(false);
   };
 
   const handleAddAssignment = async (moduleId: string) => {
@@ -673,11 +746,69 @@ const CourseDetailsPage: React.FC = () => {
           <div className={styles.sectionHeader}>
             <h2 className={styles.sectionTitle}>Модули курса</h2>
             {canManageModulesP && (
-              <button onClick={() => setShowModuleForm(!showModuleForm)} className={styles.addBtn}>
-                {showModuleForm ? 'Отмена' : '+ Добавить модуль'}
-              </button>
+              <div className={styles.sectionHeaderActions}>
+                <button
+                  onClick={handleSuggestStructure}
+                  disabled={aiStructLoading || actionLoading === 'ai-structure'}
+                  className={styles.aiStructBtn}
+                >
+                  ✨ {aiStructLoading ? 'Генерация...' : actionLoading === 'ai-structure' ? structProgress || 'Создание...' : 'Сгенерировать с ИИ'}
+                </button>
+                <button onClick={() => setShowModuleForm(!showModuleForm)} className={styles.addBtn}>
+                  {showModuleForm ? 'Отмена' : '+ Добавить модуль'}
+                </button>
+              </div>
             )}
           </div>
+
+          {showStructPanel && (
+            <div className={styles.aiStructPanel}>
+              <div className={styles.aiStructPanelHeader}>
+                <span className={styles.aiStructPanelTitle}>✨ Варианты структуры</span>
+                <button onClick={() => setShowStructPanel(false)} className={styles.aiStructPanelClose}>✕</button>
+              </div>
+              {aiStructLoading ? (
+                <div className={styles.aiStructLoading}><div className={styles.spinner} /><span>ИИ генерирует структуру...</span></div>
+              ) : aiStructures.length === 0 ? (
+                <div className={styles.aiStructEmpty}>Не удалось получить предложения. Попробуйте ещё раз.</div>
+              ) : (
+                <div className={styles.aiStructVariants}>
+                  {aiStructures.map((struct, si) => (
+                    <div key={si} className={styles.aiStructVariant}>
+                      <div className={styles.aiStructVariantHead}>
+                        <span className={styles.aiStructVariantLabel}>Вариант {si + 1}: {struct.label}</span>
+                        <span className={styles.aiStructVariantMeta}>
+                          {struct.modules.length} модулей · {struct.modules.reduce((s, m) => s + m.lessons.length, 0)} уроков
+                        </span>
+                        <button onClick={() => handleApplyStructure(struct)} className={styles.aiStructPickBtn}>Применить</button>
+                      </div>
+                      {struct.modules.map((mod, mi) => (
+                        <div key={mi} className={styles.aiStructModule}>
+                          <div className={styles.aiStructModuleHead}>
+                            <span className={styles.aiStructModuleNum}>{mi + 1}</span>
+                            <strong>{mod.title}</strong>
+                            {mod.description && <span className={styles.aiStructModuleDesc}> — {mod.description}</span>}
+                          </div>
+                          <div className={styles.aiStructItems}>
+                            {mod.lessons.map((les, li) => (
+                              <div key={li} className={styles.aiStructLesson}>📄 {les.title}{les.testTopic && <span className={styles.aiStructTestTag}>Тест: {les.testTopic}</span>}</div>
+                            ))}
+                            {mod.assignmentTopic && <div className={styles.aiStructLesson}>📝 <em>{mod.assignmentTopic}</em></div>}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              )}
+              {!aiStructLoading && aiStructures.length > 0 && (
+                <div className={styles.aiStructFooter}>
+                  <button onClick={handleSuggestStructure} className={styles.aiStructRegenBtn}>🔄 Заново</button>
+                  <button onClick={() => setShowStructPanel(false)} className={styles.aiStructCloseBtn}>Закрыть</button>
+                </div>
+              )}
+            </div>
+          )}
 
           {showModuleForm && canManageModulesP && (
             <div className={styles.inlineFormCard}>
@@ -782,7 +913,35 @@ const CourseDetailsPage: React.FC = () => {
                       <div className={styles.moduleAddActions}>
                         {showLessonForm === module.id ? (
                           <div className={styles.lessonFormCard}>
-                            <input value={lessonTitle} onChange={e => setLessonTitle(e.target.value)} className={styles.inlineInput} placeholder="Название урока" />
+                            <div className={styles.lessonTitleRow}>
+                              <input value={lessonTitle} onChange={e => setLessonTitle(e.target.value)} className={styles.inlineInput} placeholder="Название урока" />
+                              <button
+                                onClick={handleSuggestLessonTitles}
+                                disabled={!lessonTitle.trim() || aiLessonTitleLoading}
+                                className={styles.aiSmallBtn}
+                                title="Улучшить название с ИИ"
+                              >
+                                ✨ {aiLessonTitleLoading ? '...' : 'Улучшить'}
+                              </button>
+                            </div>
+                            {showLessonTitlePanel && (
+                              <div className={styles.aiSuggestDropdown}>
+                                {aiLessonTitleLoading ? (
+                                  <div className={styles.aiStructLoading}><div className={styles.spinner} /><span>Генерация...</span></div>
+                                ) : aiLessonTitles.length > 0 ? (
+                                  <>
+                                    {aiLessonTitles.map((t, i) => (
+                                      <button key={i} className={styles.aiSuggestItem} onClick={() => { setLessonTitle(t); setShowLessonTitlePanel(false); }}>
+                                        <span className={styles.aiSuggestNum}>{i + 1}</span> {t}
+                                      </button>
+                                    ))}
+                                    <button className={styles.aiStructCloseBtn} onClick={() => setShowLessonTitlePanel(false)}>Оставить как есть</button>
+                                  </>
+                                ) : (
+                                  <div className={styles.aiStructEmpty}>Не удалось получить предложения</div>
+                                )}
+                              </div>
+                            )}
                             <div className={styles.aiRow}>
                               <button onClick={handleAIGenerateContent} disabled={!lessonTitle.trim() || aiGenerating} className={styles.aiBtn}>
                                 {aiGenerating ? 'AI генерирует...' : 'Сгенерировать контент AI'}

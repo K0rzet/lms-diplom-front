@@ -1,6 +1,6 @@
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
-import Image from '@tiptap/extension-image';
+import { ResizableImage } from './ResizableImageExtension';
 import Placeholder from '@tiptap/extension-placeholder';
 import Youtube from '@tiptap/extension-youtube';
 import { useCallback, useEffect, useRef } from 'react';
@@ -80,7 +80,7 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({ content, onChange, plac
   const editor = useEditor({
     extensions: [
       StarterKit,
-      Image.configure({ inline: false, allowBase64: false }),
+      ResizableImage,
       Placeholder.configure({ placeholder: placeholder || 'Начните вводить содержание урока...' }),
       Youtube.configure({ inline: false, ccLanguage: 'ru' }),
     ],

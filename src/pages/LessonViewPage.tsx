@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { UserRole } from '../types';
-import { coursesApi, uploadsApi } from '../api/client';
+import { coursesApi, uploadsApi, aiApi } from '../api/client';
 import RichTextEditor from '../components/RichTextEditor';
 import styles from './LessonViewPage.module.css';
 
@@ -79,6 +79,13 @@ const LessonViewPage: React.FC = () => {
   const [editContent, setEditContent] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+
+  const [editTitle, setEditTitle] = useState('');
+  const [isEditingTitle, setIsEditingTitle] = useState(false);
+  const [aiGenerating, setAiGenerating] = useState(false);
+  const [aiTitleSuggestions, setAiTitleSuggestions] = useState<string[]>([]);
+  const [aiTitleLoading, setAiTitleLoading] = useState(false);
+  const [showTitleSuggestions, setShowTitleSuggestions] = useState(false);
   const [lightboxImage, setLightboxImage] = useState<Attachment | null>(null);
 
   const isTeacher = user?.role === UserRole.TEACHER;
@@ -135,6 +142,39 @@ const LessonViewPage: React.FC = () => {
     const res = await uploadsApi.uploadImage(file);
     return res.data.url;
   }, []);
+
+  const handleAIGenerateContent = async () => {
+    if (!lesson) return;
+    setAiGenerating(true);
+    try {
+      const res = await aiApi.generateLessonContent(lesson.title);
+      setEditContent(res.data.content);
+    } catch { setError('Ошибка генерации контента AI'); }
+    finally { setAiGenerating(false); }
+  };
+
+  const handleSuggestTitle = async () => {
+    if (!lesson || !editTitle.trim()) return;
+    setAiTitleLoading(true);
+    setShowTitleSuggestions(true);
+    setAiTitleSuggestions([]);
+    try {
+      const res = await aiApi.suggestTitles(editTitle, editTitle);
+      setAiTitleSuggestions(res.data.titles);
+    } catch { setAiTitleSuggestions([]); }
+    setAiTitleLoading(false);
+  };
+
+  const handleSaveTitle = async () => {
+    if (!lessonId || !editTitle.trim()) return;
+    setIsSaving(true);
+    try {
+      await coursesApi.updateLesson(lessonId, { title: editTitle });
+      setIsEditingTitle(false);
+      await fetchLesson();
+    } catch { setError('Ошибка сохранения названия'); }
+    finally { setIsSaving(false); }
+  };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -203,7 +243,40 @@ const LessonViewPage: React.FC = () => {
         <article className={styles.lessonArticle}>
           <header className={styles.lessonHeader}>
             <div className={styles.lessonNumber}>Урок {lesson.order}</div>
-            <h1 className={styles.lessonTitle}>{lesson.title}</h1>
+            {isEditingTitle && canManage ? (
+              <div className={styles.titleEditRow}>
+                <input value={editTitle} onChange={e => setEditTitle(e.target.value)} className={styles.titleEditInput} />
+                <button onClick={handleSuggestTitle} disabled={!editTitle.trim() || aiTitleLoading} className={styles.aiSmallBtn}>
+                  ✨ {aiTitleLoading ? '...' : 'Улучшить'}
+                </button>
+                <button onClick={handleSaveTitle} disabled={isSaving || !editTitle.trim()} className={styles.saveContentBtn}>
+                  {isSaving ? '...' : '✓'}
+                </button>
+                <button onClick={() => setIsEditingTitle(false)} className={styles.cancelContentBtn}>✕</button>
+                {showTitleSuggestions && (
+                  <div className={styles.titleSuggestDropdown}>
+                    {aiTitleLoading ? (
+                      <div className={styles.titleSuggestLoading}><div className={styles.spinner} /> Генерация...</div>
+                    ) : aiTitleSuggestions.length > 0 ? (
+                      <>
+                        {aiTitleSuggestions.map((t, i) => (
+                          <button key={i} className={styles.titleSuggestItem} onClick={() => { setEditTitle(t); setShowTitleSuggestions(false); }}>
+                            {i + 1}. {t}
+                          </button>
+                        ))}
+                        <button className={styles.titleSuggestClose} onClick={() => setShowTitleSuggestions(false)}>Оставить как есть</button>
+                      </>
+                    ) : (
+                      <div className={styles.titleSuggestLoading}>Не удалось</div>
+                    )}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <h1 className={styles.lessonTitle} onClick={() => { if (canManage) { setEditTitle(lesson.title); setIsEditingTitle(true); } }} style={canManage ? { cursor: 'pointer' } : undefined} title={canManage ? 'Нажмите для редактирования' : undefined}>
+                {lesson.title}
+              </h1>
+            )}
             {canManage && (
               <button onClick={() => { setIsEditing(!isEditing); setEditContent(lesson.content || ''); }} className={styles.editContentBtn}>
                 {isEditing ? 'Отменить' : 'Редактировать'}
@@ -213,6 +286,11 @@ const LessonViewPage: React.FC = () => {
 
           {isEditing && canManage ? (
             <div className={styles.editorSection}>
+              <div className={styles.editorAiBar}>
+                <button onClick={handleAIGenerateContent} disabled={aiGenerating} className={styles.aiGenBtn}>
+                  ✨ {aiGenerating ? 'Генерация...' : editContent.trim() ? 'Перегенерировать контент с ИИ' : 'Сгенерировать контент с ИИ'}
+                </button>
+              </div>
               <RichTextEditor content={editContent} onChange={setEditContent} onImageUpload={handleImageUpload} />
               <div className={styles.editorActions}>
                 <button onClick={handleSaveContent} disabled={isSaving} className={styles.saveContentBtn}>

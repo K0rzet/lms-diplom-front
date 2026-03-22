@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import type { Test, Question, TestAttemptSummary } from '../types';
-import { QuestionType } from '../types';
+import { QuestionType, TestType } from '../types';
 import { testsApi } from '../api/client';
 import styles from './TestTakePage.module.css';
 
@@ -39,17 +39,20 @@ const TestTakePage: React.FC = () => {
   const [attemptId, setAttemptId] = useState<string | null>(null);
   const [textFiles, setTextFiles] = useState<Record<string, File[]>>({});
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  const [questionStats, setQuestionStats] = useState<Record<string, Record<string, { count: number; percent: number }>>>({});
 
   const fetchInfo = useCallback(async () => {
     if (!testId) return;
     try {
-      const [testRes, attemptsRes] = await Promise.all([
+      const [testRes, attemptsRes, statsRes] = await Promise.all([
         testsApi.getById(testId),
         testsApi.getMyAttempts(testId).catch(() => ({ data: [] })),
+        testsApi.getQuestionStats(testId).catch(() => ({ data: {} })),
       ]);
       setTest(testRes.data);
       setQuestions(testRes.data.questions || []);
       setAttempts(attemptsRes.data);
+      setQuestionStats(statsRes.data || {});
     } catch {
       setError('Тест не найден');
     } finally {
@@ -120,6 +123,7 @@ const TestTakePage: React.FC = () => {
 
   const renderQuestion = (question: Question) => {
     const current = answers.find(a => a.questionId === question.id);
+    const qStats = question.showStats ? questionStats[question.id] : null;
     if (question.type === QuestionType.MULTIPLE_CHOICE || question.type === QuestionType.TRUE_FALSE) {
       const opts = question.type === QuestionType.TRUE_FALSE && (!question.options || question.options.length === 0)
         ? ['Верно', 'Неверно'] : question.options || [];
@@ -128,7 +132,12 @@ const TestTakePage: React.FC = () => {
           {opts.map((option, idx) => (
             <label key={idx} className={`${styles.optionLabel} ${current?.answer === option ? styles.selected : ''}`}>
               <input type="radio" name={`q-${question.id}`} value={option} checked={current?.answer === option} onChange={() => handleAnswerChange(question.id, option)} />
-              <span className={styles.optionText}>{option}</span>
+              <span className={styles.optionText}>
+                {option}
+                {qStats && qStats[option] && (
+                  <span className={styles.statBadge}>{qStats[option].percent}%</span>
+                )}
+              </span>
             </label>
           ))}
         </div>
@@ -175,12 +184,13 @@ const TestTakePage: React.FC = () => {
     );
   }
 
-  // Info phase: show test details + attempt history
+  const isSurvey = test.type === TestType.SURVEY;
+
   if (phase === 'info') {
     const completedAttempts = attempts.filter(a => a.completed);
     const maxAttempts = test.maxAttempts;
     const canStart = maxAttempts === null || maxAttempts === undefined || completedAttempts.length < maxAttempts;
-    const bestScore = completedAttempts.length > 0
+    const bestScore = !isSurvey && completedAttempts.length > 0
       ? Math.max(...completedAttempts.map(a => Math.round(a.score ?? 0)))
       : null;
 
@@ -220,7 +230,7 @@ const TestTakePage: React.FC = () => {
 
           {canStart ? (
             <button onClick={handleStartTest} disabled={isStarting} className={styles.startBtn}>
-              {isStarting ? 'Загрузка...' : completedAttempts.length > 0 ? 'Пройти ещё раз' : 'Начать тест'}
+              {isStarting ? 'Загрузка...' : completedAttempts.length > 0 ? (isSurvey ? 'Пройти ещё раз' : 'Пройти ещё раз') : (isSurvey ? 'Начать опрос' : 'Начать тест')}
             </button>
           ) : (
             <div className={styles.limitReached}>
@@ -236,7 +246,8 @@ const TestTakePage: React.FC = () => {
               {completedAttempts.map((a, i) => (
                 <Link key={a.id} to={`/tests/${a.id}/results`} className={styles.historyItem}>
                   <span className={styles.historyNum}>Попытка {completedAttempts.length - i}</span>
-                  <span className={styles.historyScore}>{Math.round(a.score ?? 0)}%</span>
+                  {!isSurvey && <span className={styles.historyScore}>{Math.round(a.score ?? 0)}%</span>}
+                  {isSurvey && <span className={styles.historyScore}>Пройден</span>}
                   <span className={styles.historyDate}>{formatDate(a.updatedAt)}</span>
                   <span className={styles.historyArrow}>→</span>
                 </Link>
@@ -297,7 +308,7 @@ const TestTakePage: React.FC = () => {
           </div>
           {currentQuestionIndex === questions.length - 1 ? (
             <button onClick={handleSubmit} disabled={isSubmitting} className={styles.submitButton}>
-              {isSubmitting ? 'Отправка...' : 'Завершить тест'}
+              {isSubmitting ? 'Отправка...' : isSurvey ? 'Отправить ответы' : 'Завершить тест'}
             </button>
           ) : (
             <button onClick={() => setCurrentQuestionIndex(i => i + 1)} className={styles.navButton}>Следующий</button>

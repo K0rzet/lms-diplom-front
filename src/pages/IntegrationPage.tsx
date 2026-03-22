@@ -397,6 +397,7 @@ const IntegrationPage = () => {
 
   // Генератор
   const [materials, setMaterials] = useState<EmbeddableMaterial[]>([]);
+  const [standaloneTests, setStandaloneTests] = useState<{ id: string; title: string; type: string; description?: string }[]>([]);
   const [materialsLoading, setMaterialsLoading] = useState(false);
   const [embedType, setEmbedType] = useState<'course' | 'lesson' | 'test' | 'catalog'>('course');
   const [selectedId, setSelectedId] = useState('');
@@ -415,7 +416,15 @@ const IntegrationPage = () => {
 
   const loadMaterials = useCallback(async () => {
     setMaterialsLoading(true);
-    try { setMaterials((await embedApi.getMaterials()).data); } catch {}
+    try {
+      const res = (await embedApi.getMaterials()).data;
+      if (Array.isArray(res)) {
+        setMaterials(res);
+      } else {
+        setMaterials(res.courses || []);
+        setStandaloneTests(res.standaloneTests || []);
+      }
+    } catch {}
     setMaterialsLoading(false);
   }, []);
 
@@ -465,6 +474,9 @@ const IntegrationPage = () => {
   );
 
   const testOptions: { value: string; label: string; group: string }[] = [];
+  standaloneTests.forEach((t) =>
+    testOptions.push({ value: t.id, label: `${t.title} (${t.type === 'SURVEY' ? 'опрос' : 'тест'})`, group: 'Независимые тесты' }),
+  );
   materials.forEach((c) =>
     c.modules.forEach((m) =>
       m.lessons.forEach((l) =>

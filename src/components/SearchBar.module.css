@@ -1,8 +1,9 @@
 /* ─── Container ─── */
 .searchContainer {
   position: relative;
-  width: 320px;
-  flex-shrink: 0;
+  width: 100%;
+  max-width: 320px;
+  flex-shrink: 1;
 }
 
 /* ─── Input ─── */
@@ -94,11 +95,6 @@
 
 /* ─── Dropdown ─── */
 .dropdown {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  right: 0;
-  width: 480px;
   max-height: 520px;
   background: rgba(18, 18, 35, 0.98);
   backdrop-filter: blur(20px);
@@ -285,26 +281,13 @@
 /* ─── Responsive ─── */
 @media (max-width: 1024px) {
   .searchContainer {
-    width: 240px;
-  }
-
-  .dropdown {
-    width: 400px;
+    max-width: 240px;
   }
 }
 
 @media (max-width: 768px) {
   .searchContainer {
-    width: 100%;
+    max-width: 100%;
     order: 10;
-  }
-
-  .dropdown {
-    width: 100%;
-    position: fixed;
-    left: 0;
-    right: 0;
-    top: 60px;
-    border-radius: 0 0 16px 16px;
   }
 }

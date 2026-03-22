@@ -912,3 +912,14 @@
   color: var(--color-text-muted);
   font-size: 0.9rem;
 }
+
+.statBadge {
+  display: inline-block;
+  background: rgba(102, 126, 234, 0.15);
+  color: #667eea;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.15rem 0.5rem;
+  border-radius: 10px;
+  margin-left: 0.5rem;
+}

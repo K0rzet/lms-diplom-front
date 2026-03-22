@@ -18,6 +18,9 @@ apiClient.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+    if (config.data instanceof FormData) {
+      delete config.headers['Content-Type'];
+    }
     return config;
   },
   (error) => Promise.reject(error),
@@ -143,15 +146,25 @@ export const groupsApi = {
 export const testsApi = {
   getById: (id: string) =>
     apiClient.get(`/tests/${id}`),
-  create: (lessonId: string, data: { title: string; description?: string; maxAttempts?: number | null }) =>
+  create: (lessonId: string, data: { title: string; description?: string; maxAttempts?: number | null; type?: string; access?: string }) =>
     apiClient.post(`/tests/lessons/${lessonId}`, data),
-  update: (id: string, data: { title?: string; description?: string; maxAttempts?: number | null }) =>
+  createStandalone: (data: { title: string; description?: string; maxAttempts?: number | null; type?: string; access?: string; isEmbeddable?: boolean }) =>
+    apiClient.post('/tests', data),
+  getMyTests: () =>
+    apiClient.get('/tests/my'),
+  delete: (id: string) =>
+    apiClient.delete(`/tests/${id}`),
+  update: (id: string, data: { title?: string; description?: string; maxAttempts?: number | null; type?: string; access?: string; isEmbeddable?: boolean }) =>
     apiClient.patch(`/tests/${id}`, data),
   publish: (id: string) =>
     apiClient.patch(`/tests/${id}/publish`),
   getMyAttempts: (testId: string) =>
     apiClient.get<TestAttemptSummary[]>(`/tests/${testId}/my-attempts`),
-  createQuestion: (testId: string, data: { text: string; type: string; options: string[]; correctAnswer: string; explanation?: string }) =>
+  getStatistics: (testId: string) =>
+    apiClient.get(`/tests/${testId}/statistics`),
+  getQuestionStats: (testId: string) =>
+    apiClient.get(`/tests/${testId}/question-stats`),
+  createQuestion: (testId: string, data: { text: string; type: string; options: string[]; correctAnswer?: string; explanation?: string; showStats?: boolean; order?: number }) =>
     apiClient.post(`/tests/${testId}/questions`, data),
   generateQuestions: (lessonId: string, count: number = 5) =>
     apiClient.post(`/tests/lessons/${lessonId}/generate-questions`, { count }),
@@ -170,9 +183,7 @@ export const testsApi = {
   uploadAnswerFile: (answerId: string, file: File) => {
     const fd = new FormData();
     fd.append('file', file);
-    return apiClient.post(`/tests/answers/${answerId}/files`, fd, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    });
+    return apiClient.post(`/tests/answers/${answerId}/files`, fd);
   },
 };
 
@@ -245,30 +256,22 @@ export const uploadsApi = {
   uploadImage: (file: File) => {
     const fd = new FormData();
     fd.append('file', file);
-    return apiClient.post<{ url: string; filename: string; originalName: string; mimeType: string; size: number }>('/uploads/image', fd, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    });
+    return apiClient.post<{ url: string; filename: string; originalName: string; mimeType: string; size: number }>('/uploads/image', fd);
   },
   uploadVideo: (file: File) => {
     const fd = new FormData();
     fd.append('file', file);
-    return apiClient.post<{ url: string; filename: string; originalName: string; mimeType: string; size: number }>('/uploads/video', fd, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    });
+    return apiClient.post<{ url: string; filename: string; originalName: string; mimeType: string; size: number }>('/uploads/video', fd);
   },
   uploadDocument: (file: File) => {
     const fd = new FormData();
     fd.append('file', file);
-    return apiClient.post<{ url: string; filename: string; originalName: string; mimeType: string; size: number }>('/uploads/document', fd, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    });
+    return apiClient.post<{ url: string; filename: string; originalName: string; mimeType: string; size: number }>('/uploads/document', fd);
   },
   attachToLesson: (lessonId: string, file: File) => {
     const fd = new FormData();
     fd.append('file', file);
-    return apiClient.post(`/uploads/lessons/${lessonId}/attach`, fd, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    });
+    return apiClient.post(`/uploads/lessons/${lessonId}/attach`, fd);
   },
   getAttachments: (lessonId: string) =>
     apiClient.get(`/uploads/lessons/${lessonId}/attachments`),
@@ -286,9 +289,7 @@ export const assignmentsApi = {
   delete: (id: string) =>
     apiClient.delete(`/assignments/${id}`),
   submit: (id: string, formData: FormData) =>
-    apiClient.post<AssignmentSubmission>(`/assignments/${id}/submit`, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    }),
+    apiClient.post<AssignmentSubmission>(`/assignments/${id}/submit`, formData),
   getSubmissions: (id: string) =>
     apiClient.get<AssignmentSubmission[]>(`/assignments/${id}/submissions`),
   aiGrade: (submissionId: string) =>
@@ -300,7 +301,32 @@ export const assignmentsApi = {
 export const aiApi = {
   generateLessonContent: (topic: string, description?: string) =>
     apiClient.post<{ content: string }>('/courses/lessons/generate-content', { topic, description }),
+  suggestTitles: (currentTitle?: string, topic?: string) =>
+    apiClient.post<{ titles: string[] }>('/ai/suggest-titles', { currentTitle, topic }),
+  suggestDescriptions: (title: string, currentDescription?: string) =>
+    apiClient.post<{ descriptions: string[] }>('/ai/suggest-descriptions', { title, currentDescription }),
+  suggestStructure: (title: string, description?: string) =>
+    apiClient.post<{ structures: CourseStructureSuggestion[] }>('/ai/suggest-structure', { title, description }),
+  generateQuestionsByPrompt: (topic: string, count?: number, isSurvey?: boolean) =>
+    apiClient.post<{ questions: any[] }>('/ai/generate-questions', { topic, count, isSurvey }),
 };
+
+export interface CourseStructureLesson {
+  title: string;
+  testTopic: string;
+}
+
+export interface CourseStructureModule {
+  title: string;
+  description: string;
+  lessons: CourseStructureLesson[];
+  assignmentTopic: string;
+}
+
+export interface CourseStructureSuggestion {
+  label: string;
+  modules: CourseStructureModule[];
+}
 
 export interface AllowedDomain {
   id: string;
@@ -338,6 +364,11 @@ export interface EmbeddableMaterial {
   }[];
 }
 
+export interface EmbeddableMaterialsResponse {
+  courses: EmbeddableMaterial[];
+  standaloneTests: { id: string; title: string; type: string; description?: string }[];
+}
+
 export const searchApi = {
   search: (q: string) =>
     apiClient.get<{ results: any[]; total: number }>('/search', { params: { q } }),
@@ -363,7 +394,7 @@ export const embedApi = {
     apiClient.delete(`/embed/keys/${id}`),
 
   getMaterials: () =>
-    apiClient.get<EmbeddableMaterial[]>('/embed/materials'),
+    apiClient.get<EmbeddableMaterialsResponse>('/embed/materials'),
 
   getCatalog: () =>
     apiClient.get('/embed/catalog'),

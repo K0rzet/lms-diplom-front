@@ -36,9 +36,14 @@ const Navbar: React.FC = () => {
             Группы
           </Link>
           {(user?.role === UserRole.TEACHER || user?.role === UserRole.ADMIN) && (
-            <Link to="/integration" className={styles.navLink}>
-              Интеграция
-            </Link>
+            <>
+              <Link to="/my-tests" className={styles.navLink}>
+                Мои тесты
+              </Link>
+              <Link to="/integration" className={styles.navLink}>
+                Интеграция
+              </Link>
+            </>
           )}
           {user?.role === UserRole.TEACHER && (
             <>

@@ -1,12 +1,30 @@
+:root {
+  --sidebar-width: 0px;
+}
+
 .app {
   min-height: 100vh;
   width: 100%;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
 }
 
 .main-content {
   flex: 1;
-  width: 100%;
-  min-height: calc(100vh - 70px);
+  min-height: 100vh;
+  min-width: 0;
+  margin-left: var(--sidebar-width);
+  transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (max-width: 767px) {
+  .app {
+    flex-direction: column;
+  }
+
+  .main-content {
+    margin-left: 0;
+    min-height: 0;
+    flex: 1;
+  }
 }

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { searchApi } from '../api/client';
 import styles from './SearchBar.module.css';
@@ -32,6 +33,7 @@ const SearchBar = () => {
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>();
+  const [dropdownPos, setDropdownPos] = useState<{ top: number; left: number; width: number } | null>(null);
 
   const performSearch = useCallback(async (q: string) => {
     if (q.trim().length < 2) {
@@ -64,12 +66,25 @@ const SearchBar = () => {
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        const portalDropdown = document.getElementById('search-dropdown-portal');
+        if (portalDropdown && portalDropdown.contains(e.target as Node)) return;
         setIsOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  useEffect(() => {
+    if (isOpen && containerRef.current) {
+      const rect = containerRef.current.getBoundingClientRect();
+      setDropdownPos({
+        top: rect.bottom + 8,
+        left: rect.left,
+        width: Math.max(rect.width, 420),
+      });
+    }
+  }, [isOpen, query]);
 
   const handleSelect = (result: SearchResult) => {
     setIsOpen(false);
@@ -131,8 +146,12 @@ const SearchBar = () => {
         )}
       </div>
 
-      {isOpen && (
-        <div className={styles.dropdown}>
+      {isOpen && dropdownPos && createPortal(
+        <div
+          id="search-dropdown-portal"
+          className={styles.dropdown}
+          style={{ position: 'fixed', top: dropdownPos.top, left: dropdownPos.left, width: dropdownPos.width }}
+        >
           {results.length === 0 && !loading && query.trim().length >= 2 && (
             <div className={styles.emptyState}>
               <span className={styles.emptyIcon}>🔍</span>
@@ -180,7 +199,8 @@ const SearchBar = () => {
             <kbd>Enter</kbd> перейти
             <kbd>Esc</kbd> закрыть
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

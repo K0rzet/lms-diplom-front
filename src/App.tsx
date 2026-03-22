@@ -3,7 +3,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { AuthProvider } from './contexts/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import GuestRoute from './components/GuestRoute';
-import Navbar from './components/Navbar';
+import Sidebar from './components/Sidebar';
 import ChatWidget from './components/ChatWidget';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
@@ -23,6 +23,8 @@ import InvitationPage from './pages/InvitationPage';
 import GroupsPage from './pages/GroupsPage';
 import GroupDetailsPage from './pages/GroupDetailsPage';
 import IntegrationPage from './pages/IntegrationPage';
+import MyTestsPage from './pages/MyTestsPage';
+import TestStatisticsPage from './pages/TestStatisticsPage';
 import EmbedCoursePage from './pages/embed/EmbedCoursePage';
 import EmbedLessonPage from './pages/embed/EmbedLessonPage';
 import EmbedTestPage from './pages/embed/EmbedTestPage';
@@ -64,7 +66,7 @@ function App() {
           {/* Основное приложение */}
           <Route path="*" element={
             <div className="app">
-              <Navbar />
+              <Sidebar />
               <main className="main-content">
                 <Routes>
                   <Route path="/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
@@ -73,7 +75,9 @@ function App() {
                   <Route path="/courses" element={<ProtectedRoute><CoursesPage /></ProtectedRoute>} />
                   <Route path="/create-course" element={<ProtectedRoute><CreateCoursePage /></ProtectedRoute>} />
                   <Route path="/courses/:id" element={<ProtectedRoute><CourseDetailsPage /></ProtectedRoute>} />
+                  <Route path="/my-tests" element={<ProtectedRoute><MyTestsPage /></ProtectedRoute>} />
                   <Route path="/tests/:testId/questions" element={<ProtectedRoute><TestQuestionsPage /></ProtectedRoute>} />
+                  <Route path="/tests/:testId/statistics" element={<ProtectedRoute><TestStatisticsPage /></ProtectedRoute>} />
                   <Route path="/lessons/:lessonId" element={<ProtectedRoute><LessonViewPage /></ProtectedRoute>} />
                   <Route path="/tests/:testId/take" element={<ProtectedRoute><TestTakePage /></ProtectedRoute>} />
                   <Route path="/tests/:attemptId/results" element={<ProtectedRoute><TestResultPage /></ProtectedRoute>} />

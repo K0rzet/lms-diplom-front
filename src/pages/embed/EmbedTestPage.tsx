@@ -8,14 +8,16 @@ interface EmbedQuestion {
   text: string;
   type: 'MULTIPLE_CHOICE' | 'TRUE_FALSE' | 'TEXT';
   options: string[];
+  showStats?: boolean;
 }
 
 interface EmbedTestData {
   id: string;
   title: string;
   description?: string;
+  type?: string;
   questions: EmbedQuestion[];
-  course: { id: string; title: string };
+  course: { id: string; title: string } | null;
 }
 
 const EmbedTestPage = () => {
@@ -52,10 +54,13 @@ const EmbedTestPage = () => {
       answeredCount: Object.keys(answers).length,
       totalQuestions: test?.questions.length || 0,
       externalUserId: externalUid || undefined,
+      testType: test?.type || 'TEST',
     }, '*');
   };
 
-  if (loading) return <div className={styles.loader}>Загрузка теста...</div>;
+  const isSurvey = test?.type === 'SURVEY';
+
+  if (loading) return <div className={styles.loader}>Загрузка {isSurvey ? 'опроса' : 'теста'}...</div>;
   if (error) return <div className={styles.error}>{error}</div>;
   if (!test) return <div className={styles.error}>Тест не найден</div>;
 
@@ -64,8 +69,9 @@ const EmbedTestPage = () => {
       <div className={styles.embedContainer}>
         <div className={styles.resultCard}>
           <div className={styles.resultIcon}>&#10003;</div>
-          <h2>Тест завершён</h2>
+          <h2>{isSurvey ? 'Опрос завершён' : 'Тест завершён'}</h2>
           <p>Вы ответили на {Object.keys(answers).length} из {test.questions.length} вопросов</p>
+          {isSurvey && <p>Спасибо за участие!</p>}
         </div>
         <div className={styles.branding}>Powered by <strong>EduMind</strong></div>
       </div>
@@ -76,14 +82,19 @@ const EmbedTestPage = () => {
 
   return (
     <div className={styles.embedContainer}>
-      <nav className={styles.embedNav}>
-        <Link to={`/embed/course/${test.course.id}${apiKey ? `?apiKey=${apiKey}` : ''}`} className={styles.backLink}>
-          ← {test.course.title}
-        </Link>
-      </nav>
+      {test.course && (
+        <nav className={styles.embedNav}>
+          <Link to={`/embed/course/${test.course.id}${apiKey ? `?apiKey=${apiKey}` : ''}`} className={styles.backLink}>
+            ← {test.course.title}
+          </Link>
+        </nav>
+      )}
 
       <div className={styles.header}>
-        <h1 className={styles.title}>{test.title}</h1>
+        <h1 className={styles.title}>
+          {test.title}
+          {isSurvey && <span className={styles.surveyTag}>Опрос</span>}
+        </h1>
         {test.description && <p className={styles.description}>{test.description}</p>}
         <div className={styles.progress}>Вопрос {currentQuestion + 1} из {test.questions.length}</div>
         <div className={styles.progressBar}>
@@ -106,25 +117,16 @@ const EmbedTestPage = () => {
       <div className={styles.questionCard}>
         <h3 className={styles.questionText}>{question.text}</h3>
 
-        {question.type === 'MULTIPLE_CHOICE' && (
+        {(question.type === 'MULTIPLE_CHOICE' || question.type === 'TRUE_FALSE') && (
           <div className={styles.options}>
-            {question.options.map((opt, idx) => (
+            {(question.type === 'TRUE_FALSE' && (!question.options || question.options.length === 0)
+              ? ['Верно', 'Неверно']
+              : question.options
+            ).map((opt, idx) => (
               <label key={idx} className={`${styles.option} ${answers[question.id] === opt ? styles.optionSelected : ''}`}>
                 <input type="radio" name={question.id} value={opt} checked={answers[question.id] === opt}
                   onChange={() => handleAnswer(question.id, opt)} />
                 <span className={styles.optionLabel}>{opt}</span>
-              </label>
-            ))}
-          </div>
-        )}
-
-        {question.type === 'TRUE_FALSE' && (
-          <div className={styles.options}>
-            {['true', 'false'].map((val) => (
-              <label key={val} className={`${styles.option} ${answers[question.id] === val ? styles.optionSelected : ''}`}>
-                <input type="radio" name={question.id} value={val} checked={answers[question.id] === val}
-                  onChange={() => handleAnswer(question.id, val)} />
-                <span className={styles.optionLabel}>{val === 'true' ? 'Верно' : 'Неверно'}</span>
               </label>
             ))}
           </div>
@@ -146,7 +148,7 @@ const EmbedTestPage = () => {
           </button>
         ) : (
           <button className={`${styles.navBtn} ${styles.navBtnSubmit}`} onClick={handleSubmit}>
-            Завершить тест
+            {isSurvey ? 'Отправить ответы' : 'Завершить тест'}
           </button>
         )}
       </div>
