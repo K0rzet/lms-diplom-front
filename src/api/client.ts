@@ -338,6 +338,11 @@ export interface EmbeddableMaterial {
   }[];
 }
 
+export const searchApi = {
+  search: (q: string) =>
+    apiClient.get<{ results: any[]; total: number }>('/search', { params: { q } }),
+};
+
 export const embedApi = {
   getDomains: () =>
     apiClient.get<AllowedDomain[]>('/embed/domains'),

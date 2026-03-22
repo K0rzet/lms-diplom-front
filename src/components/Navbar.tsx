@@ -2,6 +2,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { UserRole } from '../types';
 import NotificationsDropdown from './NotificationsDropdown';
+import SearchBar from './SearchBar';
 import styles from './Navbar.module.css';
 
 const Navbar: React.FC = () => {
@@ -57,6 +58,7 @@ const Navbar: React.FC = () => {
         </div>
 
         <div className={styles.userSection}>
+          <SearchBar />
           <NotificationsDropdown />
           <Link to="/profile" className={styles.userInfo}>
             <span className={styles.userAvatar}>
