@@ -11,7 +11,7 @@ const EditCoursePage: React.FC = () => {
   const navigate = useNavigate();
 
   const [course, setCourse] = useState<Course | null>(null);
-  const [formData, setFormData] = useState({ title: '', description: '' });
+  const [formData, setFormData] = useState({ title: '', description: '', isEmbeddable: false });
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -22,7 +22,11 @@ const EditCoursePage: React.FC = () => {
       try {
         const response = await coursesApi.getById(courseId);
         setCourse(response.data);
-        setFormData({ title: response.data.title, description: response.data.description || '' });
+        setFormData({
+          title: response.data.title,
+          description: response.data.description || '',
+          isEmbeddable: response.data.isEmbeddable ?? false,
+        });
       } catch {
         setError('Курс не найден');
       } finally {
@@ -113,6 +117,22 @@ const EditCoursePage: React.FC = () => {
           <div className={styles.field}>
             <label htmlFor="description" className={styles.label}>Описание курса</label>
             <textarea id="description" name="description" value={formData.description} onChange={handleChange} className={styles.textarea} rows={6} placeholder="Опишите содержание курса, цели обучения и требования к студентам" />
+          </div>
+
+          <div className={styles.field}>
+            <label className={styles.label}>Видимость курса</label>
+            <label className={styles.toggleRow} style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={formData.isEmbeddable}
+                onChange={(e) => setFormData({ ...formData, isEmbeddable: e.target.checked })}
+                style={{ accentColor: '#6366f1', width: 18, height: 18 }}
+              />
+              <span style={{ color: 'var(--color-text-primary)', fontWeight: 500 }}>Доступен для интеграции</span>
+            </label>
+            <p style={{ color: 'var(--color-text-muted)', fontSize: '0.85rem', marginTop: 4 }}>
+              Позволяет встраивать этот курс на внешние сайты через iframe
+            </p>
           </div>
 
           <div className={styles.actions}>

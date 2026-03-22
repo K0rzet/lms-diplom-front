@@ -15,6 +15,7 @@ const CreateCoursePage: React.FC = () => {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [enrollmentType, setEnrollmentType] = useState<EnrollmentType>(EnrollmentType.OPEN);
+  const [isEmbeddable, setIsEmbeddable] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const { user } = useAuth();
@@ -25,7 +26,7 @@ const CreateCoursePage: React.FC = () => {
     setError('');
     setIsLoading(true);
     try {
-      const response = await coursesApi.create({ title, description, enrollmentType });
+      const response = await coursesApi.create({ title, description, enrollmentType, isEmbeddable });
       navigate(`/courses/${response.data.id}`);
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
@@ -90,6 +91,19 @@ const CreateCoursePage: React.FC = () => {
                 </label>
               ))}
             </div>
+          </div>
+
+          <div className={styles.field}>
+            <label className={styles.label}>Видимость курса</label>
+            <div className={styles.switchRow}>
+              <span className={styles.switchLabel}>Доступен для интеграции</span>
+              <div className={`${styles.switchTrack} ${isEmbeddable ? styles.switchTrackOn : ''}`} onClick={() => setIsEmbeddable(!isEmbeddable)}>
+                <div className={styles.switchThumb} />
+              </div>
+            </div>
+            <span className={styles.enrollmentDesc}>
+              Позволяет встраивать этот курс на внешние сайты через iframe
+            </span>
           </div>
 
           <div className={styles.actions}>

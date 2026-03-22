@@ -29,6 +29,7 @@ const COAUTHOR_PERM_HINTS: Record<string, { title: string; hint: string }> = {
   canManageTests: { title: 'Тесты', hint: 'Создание и настройка тестов' },
   canManageAssignments: { title: 'Задания', hint: 'Создание и проверка заданий' },
   canEnrollStudents: { title: 'Запись студентов', hint: 'Приглашения, запросы и группы' },
+  canIntegrate: { title: 'Интеграция', hint: 'Встраивание курсов на внешние сайты' },
 };
 
 type ManageTab = 'content' | 'coauthors' | 'requests' | 'invitations' | 'enroll';
@@ -47,6 +48,7 @@ const CourseDetailsPage: React.FC = () => {
   const [editTitle, setEditTitle] = useState('');
   const [editDescription, setEditDescription] = useState('');
   const [editEnrollmentType, setEditEnrollmentType] = useState<EnrollmentType>(EnrollmentType.OPEN);
+  const [editIsEmbeddable, setEditIsEmbeddable] = useState(false);
 
   const [showModuleForm, setShowModuleForm] = useState(false);
   const [moduleTitle, setModuleTitle] = useState('');
@@ -70,7 +72,7 @@ const CourseDetailsPage: React.FC = () => {
 
   // Co-authors
   const [coAuthorEmail, setCoAuthorEmail] = useState('');
-  const [coAuthorPerms, setCoAuthorPerms] = useState({ canManageModules: false, canManageLessons: false, canManageTests: false, canManageAssignments: false, canEnrollStudents: false, fullAccess: false });
+  const [coAuthorPerms, setCoAuthorPerms] = useState({ canManageModules: false, canManageLessons: false, canManageTests: false, canManageAssignments: false, canEnrollStudents: false, canIntegrate: false, fullAccess: false });
 
   // Enrollment requests
   const [requests, setRequests] = useState<EnrollmentRequest[]>([]);
@@ -104,6 +106,7 @@ const CourseDetailsPage: React.FC = () => {
       setEditTitle(response.data.title);
       setEditDescription(response.data.description || '');
       setEditEnrollmentType((response.data.enrollmentType as EnrollmentType) || EnrollmentType.OPEN);
+      setEditIsEmbeddable(response.data.isEmbeddable ?? false);
     } catch {
       setError('Курс не найден');
     } finally {
@@ -149,7 +152,7 @@ const CourseDetailsPage: React.FC = () => {
     if (!id || !editTitle.trim()) return;
     setActionLoading('course');
     try {
-      await coursesApi.update(id, { title: editTitle, description: editDescription, enrollmentType: editEnrollmentType });
+      await coursesApi.update(id, { title: editTitle, description: editDescription, enrollmentType: editEnrollmentType, isEmbeddable: editIsEmbeddable });
       setIsEditingCourse(false);
       await fetchCourse();
     } catch { setError('Ошибка обновления курса'); }
@@ -270,7 +273,7 @@ const CourseDetailsPage: React.FC = () => {
     try {
       await coursesApi.addCoAuthor(id, { email: coAuthorEmail, ...coAuthorPerms });
       setCoAuthorEmail('');
-      setCoAuthorPerms({ canManageModules: false, canManageLessons: false, canManageTests: false, canManageAssignments: false, canEnrollStudents: false, fullAccess: false });
+      setCoAuthorPerms({ canManageModules: false, canManageLessons: false, canManageTests: false, canManageAssignments: false, canEnrollStudents: false, canIntegrate: false, fullAccess: false });
       await fetchCourse();
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
@@ -402,6 +405,14 @@ const CourseDetailsPage: React.FC = () => {
                   </label>
                 ))}
               </div>
+              <p className={styles.privacyFieldLabel}>Интеграция</p>
+              <label className={styles.switchRow}>
+                <span className={styles.switchLabel}>Доступен для интеграции</span>
+                <div className={`${styles.switchTrack} ${editIsEmbeddable ? styles.switchTrackOn : ''}`} onClick={() => setEditIsEmbeddable(!editIsEmbeddable)}>
+                  <div className={styles.switchThumb} />
+                </div>
+              </label>
+              <p className={styles.embeddableHint}>Позволяет встраивать этот курс на внешние сайты через iframe</p>
               <div className={styles.inlineActions}>
                 <button onClick={handleUpdateCourse} disabled={actionLoading === 'course'} className={styles.saveBtn}>Сохранить</button>
                 <button onClick={() => { setIsEditingCourse(false); setEditTitle(course.title); setEditDescription(course.description || ''); }} className={styles.cancelBtn}>Отмена</button>
@@ -514,7 +525,7 @@ const CourseDetailsPage: React.FC = () => {
               </label>
               {!coAuthorPerms.fullAccess && (
                 <>
-                  {(['canManageModules', 'canManageLessons', 'canManageTests', 'canManageAssignments', 'canEnrollStudents'] as const).map((key) => {
+                  {(['canManageModules', 'canManageLessons', 'canManageTests', 'canManageAssignments', 'canEnrollStudents', 'canIntegrate'] as const).map((key) => {
                     const meta = COAUTHOR_PERM_HINTS[key];
                     return (
                       <label
@@ -555,6 +566,7 @@ const CourseDetailsPage: React.FC = () => {
                           {ca.canManageTests && <span className={styles.permTag}>Тесты</span>}
                           {ca.canManageAssignments && <span className={styles.permTag}>Задания</span>}
                           {ca.canEnrollStudents && <span className={styles.permTag}>Запись</span>}
+                          {ca.canIntegrate && <span className={styles.permTag}>Интеграция</span>}
                         </>
                       )}
                     </div>

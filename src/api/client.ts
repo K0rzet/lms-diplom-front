@@ -56,9 +56,9 @@ export const coursesApi = {
   },
   getById: (id: string) =>
     apiClient.get<Course>(`/courses/${id}`),
-  create: (data: { title: string; description?: string; enrollmentType?: string }) =>
+  create: (data: { title: string; description?: string; enrollmentType?: string; isEmbeddable?: boolean }) =>
     apiClient.post<Course>('/courses', data),
-  update: (id: string, data: { title?: string; description?: string; enrollmentType?: string }) =>
+  update: (id: string, data: { title?: string; description?: string; enrollmentType?: string; isEmbeddable?: boolean }) =>
     apiClient.patch<Course>(`/courses/${id}`, data),
   updateStatus: (id: string, status: string) =>
     apiClient.patch<Course>(`/courses/${id}/status`, { status }),
@@ -78,7 +78,7 @@ export const coursesApi = {
   rejectRequest: (requestId: string) =>
     apiClient.patch(`/courses/enrollment-requests/${requestId}/reject`),
 
-  addCoAuthor: (courseId: string, data: { email: string; canManageModules?: boolean; canManageLessons?: boolean; canManageTests?: boolean; canManageAssignments?: boolean; canEnrollStudents?: boolean; fullAccess?: boolean }) =>
+  addCoAuthor: (courseId: string, data: { email: string; canManageModules?: boolean; canManageLessons?: boolean; canManageTests?: boolean; canManageAssignments?: boolean; canEnrollStudents?: boolean; canIntegrate?: boolean; fullAccess?: boolean }) =>
     apiClient.post<CourseCoAuthor>(`/courses/${courseId}/co-authors`, data),
   getCoAuthors: (courseId: string) =>
     apiClient.get<CourseCoAuthor[]>(`/courses/${courseId}/co-authors`),
@@ -300,6 +300,74 @@ export const assignmentsApi = {
 export const aiApi = {
   generateLessonContent: (topic: string, description?: string) =>
     apiClient.post<{ content: string }>('/courses/lessons/generate-content', { topic, description }),
+};
+
+export interface AllowedDomain {
+  id: string;
+  domain: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface IntegrationKeyData {
+  id: string;
+  name: string;
+  apiKey: string;
+  isActive: boolean;
+  allowAnonymous: boolean;
+  createdAt: string;
+  updatedAt?: string;
+  secretKey?: string;
+  _count?: { sessions: number };
+}
+
+export interface EmbeddableMaterial {
+  id: string;
+  title: string;
+  description?: string;
+  creator: { firstName: string; lastName: string };
+  modules: {
+    id: string;
+    title: string;
+    lessons: {
+      id: string;
+      title: string;
+      tests: { id: string; title: string }[];
+    }[];
+  }[];
+}
+
+export const embedApi = {
+  getDomains: () =>
+    apiClient.get<AllowedDomain[]>('/embed/domains'),
+  addDomain: (domain: string) =>
+    apiClient.post<AllowedDomain>('/embed/domains', { domain }),
+  toggleDomain: (id: string) =>
+    apiClient.patch<AllowedDomain>(`/embed/domains/${id}/toggle`),
+  removeDomain: (id: string) =>
+    apiClient.delete(`/embed/domains/${id}`),
+
+  getKeys: () =>
+    apiClient.get<IntegrationKeyData[]>('/embed/keys'),
+  createKey: (name: string, allowAnonymous?: boolean) =>
+    apiClient.post<IntegrationKeyData>('/embed/keys', { name, allowAnonymous }),
+  toggleKey: (id: string) =>
+    apiClient.patch<IntegrationKeyData>(`/embed/keys/${id}/toggle`),
+  deleteKey: (id: string) =>
+    apiClient.delete(`/embed/keys/${id}`),
+
+  getMaterials: () =>
+    apiClient.get<EmbeddableMaterial[]>('/embed/materials'),
+
+  getCatalog: () =>
+    apiClient.get('/embed/catalog'),
+  getCourse: (id: string) =>
+    apiClient.get(`/embed/course/${id}`),
+  getLesson: (id: string) =>
+    apiClient.get(`/embed/lesson/${id}`),
+  getTest: (id: string) =>
+    apiClient.get(`/embed/test/${id}`),
 };
 
 export default apiClient;

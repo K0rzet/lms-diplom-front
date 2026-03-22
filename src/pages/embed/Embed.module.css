@@ -1,0 +1,499 @@
+/* ─── Базовый контейнер ─── */
+.embedContainer {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 24px;
+  color: #1a1a2e;
+  background: #fff;
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+
+.loader {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+  color: #6c63ff;
+  font-size: 1.1rem;
+}
+
+.error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+  color: #e74c3c;
+  font-size: 1.1rem;
+  text-align: center;
+  padding: 24px;
+}
+
+/* ─── Шапка ─── */
+.header {
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #eee;
+}
+
+.title {
+  margin: 0 0 8px;
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+
+.meta {
+  display: flex;
+  gap: 16px;
+  color: #666;
+  font-size: 0.9rem;
+  flex-wrap: wrap;
+}
+
+.description {
+  margin: 12px 0 0;
+  color: #444;
+  line-height: 1.6;
+}
+
+.breadcrumbs {
+  font-size: 0.85rem;
+  color: #888;
+  margin-bottom: 8px;
+}
+
+/* ─── Модули и уроки ─── */
+.modulesList {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.moduleCard {
+  border: 1px solid #e8e8f0;
+  border-radius: 12px;
+  padding: 20px;
+  background: #fafafe;
+}
+
+.moduleTitle {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+  color: #2d2d44;
+}
+
+.moduleDesc {
+  color: #666;
+  font-size: 0.9rem;
+  margin: 0 0 12px;
+}
+
+.lessonList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lessonItem {
+  padding: 8px 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.lessonItem:last-child {
+  border-bottom: none;
+}
+
+.lessonLink {
+  color: #6c63ff;
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.2s;
+}
+
+.lessonLink:hover {
+  color: #5a52d5;
+  text-decoration: underline;
+}
+
+/* ─── Контент урока ─── */
+.lessonContent {
+  line-height: 1.8;
+  font-size: 1rem;
+}
+
+.lessonContent h1,
+.lessonContent h2,
+.lessonContent h3 {
+  margin-top: 24px;
+  color: #1a1a2e;
+}
+
+.lessonContent pre {
+  background: #f4f4f8;
+  padding: 16px;
+  border-radius: 8px;
+  overflow-x: auto;
+}
+
+.lessonContent code {
+  background: #f0f0f5;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+
+.lessonContent img {
+  max-width: 100%;
+  border-radius: 8px;
+}
+
+.attachments {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid #eee;
+}
+
+.attachments h3 {
+  margin: 0 0 12px;
+  font-size: 1rem;
+}
+
+.attachments ul {
+  list-style: none;
+  padding: 0;
+}
+
+.attachments a {
+  color: #6c63ff;
+  text-decoration: none;
+}
+
+.attachments a:hover {
+  text-decoration: underline;
+}
+
+.testsSection {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid #eee;
+}
+
+.testsSection h3 {
+  margin: 0 0 12px;
+  font-size: 1rem;
+}
+
+.testCard {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  background: #f4f4ff;
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+
+.testTitle {
+  font-weight: 600;
+  color: #2d2d44;
+}
+
+.testDesc {
+  font-size: 0.85rem;
+  color: #666;
+}
+
+/* ─── Тест (прохождение) ─── */
+.progress {
+  font-size: 0.85rem;
+  color: #888;
+  margin-top: 8px;
+}
+
+.progressBar {
+  height: 4px;
+  background: #e8e8f0;
+  border-radius: 2px;
+  margin-top: 8px;
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  background: #6c63ff;
+  border-radius: 2px;
+  transition: width 0.3s ease;
+}
+
+/* ─── Step dots ─── */
+.stepDots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.stepDot {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid #e8e8f0;
+  background: #fff;
+  color: #888;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  padding: 0;
+  font-family: inherit;
+}
+
+.stepDot:hover {
+  border-color: #6c63ff;
+  color: #6c63ff;
+  background: #f8f7ff;
+}
+
+.stepDotActive {
+  background: #6c63ff;
+  border-color: #6c63ff;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(108, 99, 255, 0.35);
+}
+
+.stepDotActive:hover {
+  background: #5a52d5;
+  color: #fff;
+}
+
+.stepDotAnswered {
+  border-color: #27ae60;
+  color: #27ae60;
+  background: #f0faf4;
+}
+
+.stepDotAnswered.stepDotActive {
+  background: #6c63ff;
+  border-color: #6c63ff;
+  color: #fff;
+}
+
+.questionCard {
+  padding: 24px;
+  background: #fafafe;
+  border: 1px solid #e8e8f0;
+  border-radius: 12px;
+  margin-bottom: 20px;
+}
+
+.questionText {
+  margin: 0 0 16px;
+  font-size: 1.15rem;
+  line-height: 1.5;
+  color: #1a1a2e;
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 2px solid #e8e8f0;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: #fff;
+}
+
+.option:hover {
+  border-color: #6c63ff;
+  background: #f8f7ff;
+}
+
+.optionSelected {
+  border-color: #6c63ff;
+  background: #f0eeff;
+}
+
+.option input[type='radio'] {
+  accent-color: #6c63ff;
+  width: 18px;
+  height: 18px;
+}
+
+.optionLabel {
+  font-size: 1rem;
+  color: #333;
+}
+
+.textAnswer {
+  width: 100%;
+  padding: 12px;
+  border: 2px solid #e8e8f0;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-family: inherit;
+  resize: vertical;
+  transition: border-color 0.2s;
+  box-sizing: border-box;
+}
+
+.textAnswer:focus {
+  outline: none;
+  border-color: #6c63ff;
+}
+
+.navigation {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.navBtn {
+  padding: 10px 24px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 0.95rem;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+
+.navBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.navBtnPrimary {
+  background: #6c63ff;
+  color: #fff;
+  border-color: #6c63ff;
+}
+
+.navBtnPrimary:hover:not(:disabled) {
+  background: #5a52d5;
+}
+
+.navBtnSubmit {
+  background: #27ae60;
+  color: #fff;
+  border-color: #27ae60;
+}
+
+.navBtnSubmit:hover:not(:disabled) {
+  background: #219a52;
+}
+
+.resultCard {
+  text-align: center;
+  padding: 48px 24px;
+}
+
+.resultIcon {
+  width: 64px;
+  height: 64px;
+  background: #27ae60;
+  color: #fff;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  margin: 0 auto 16px;
+}
+
+/* ─── Каталог ─── */
+.catalogGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.catalogCard {
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  border: 1px solid #e8e8f0;
+  border-radius: 12px;
+  text-decoration: none;
+  color: inherit;
+  transition: all 0.2s;
+  background: #fafafe;
+}
+
+.catalogCard:hover {
+  border-color: #6c63ff;
+  box-shadow: 0 4px 16px rgba(108, 99, 255, 0.1);
+  transform: translateY(-2px);
+}
+
+.catalogTitle {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+  color: #1a1a2e;
+}
+
+.catalogDesc {
+  margin: 0 0 12px;
+  color: #666;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  flex: 1;
+}
+
+.catalogMeta {
+  display: flex;
+  gap: 12px;
+  font-size: 0.8rem;
+  color: #888;
+  flex-wrap: wrap;
+}
+
+.empty {
+  text-align: center;
+  color: #888;
+  grid-column: 1 / -1;
+  padding: 48px 0;
+}
+
+/* ─── Брендинг ─── */
+.branding {
+  text-align: center;
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid #eee;
+  font-size: 0.8rem;
+  color: #aaa;
+}
+
+.branding strong {
+  color: #6c63ff;
+}
+
+/* ─── Адаптивность ─── */
+@media (max-width: 600px) {
+  .embedContainer {
+    padding: 16px;
+  }
+
+  .title {
+    font-size: 1.3rem;
+  }
+
+  .catalogGrid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -50,6 +50,7 @@ export interface CourseCoAuthor {
   canManageTests: boolean;
   canManageAssignments: boolean;
   canEnrollStudents: boolean;
+  canIntegrate: boolean;
   fullAccess: boolean;
   createdAt: string;
   user: { id: string; firstName: string; lastName: string; email: string };
@@ -93,6 +94,7 @@ export interface CoAuthorPermissions {
   canManageTests: boolean;
   canManageAssignments: boolean;
   canEnrollStudents: boolean;
+  canIntegrate: boolean;
   fullAccess: boolean;
 }
 
@@ -102,6 +104,7 @@ export interface Course {
   description?: string;
   status: CourseStatus;
   enrollmentType?: EnrollmentType;
+  isEmbeddable?: boolean;
   createdAt: string;
   updatedAt: string;
   creator: {

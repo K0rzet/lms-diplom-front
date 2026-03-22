@@ -22,6 +22,11 @@ import AssignmentViewPage from './pages/AssignmentViewPage';
 import InvitationPage from './pages/InvitationPage';
 import GroupsPage from './pages/GroupsPage';
 import GroupDetailsPage from './pages/GroupDetailsPage';
+import IntegrationPage from './pages/IntegrationPage';
+import EmbedCoursePage from './pages/embed/EmbedCoursePage';
+import EmbedLessonPage from './pages/embed/EmbedLessonPage';
+import EmbedTestPage from './pages/embed/EmbedTestPage';
+import EmbedCatalogPage from './pages/embed/EmbedCatalogPage';
 import './App.css';
 
 interface LessonContext {
@@ -49,37 +54,49 @@ function App() {
   return (
     <AuthProvider>
       <Router>
-        <div className="app">
-          <Navbar />
-          <main className="main-content">
-            <Routes>
-              <Route path="/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
-              <Route path="/register" element={<GuestRoute><RegisterPage /></GuestRoute>} />
-              <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
-              <Route path="/courses" element={<ProtectedRoute><CoursesPage /></ProtectedRoute>} />
-              <Route path="/create-course" element={<ProtectedRoute><CreateCoursePage /></ProtectedRoute>} />
-              <Route path="/courses/:id" element={<ProtectedRoute><CourseDetailsPage /></ProtectedRoute>} />
-              <Route path="/tests/:testId/questions" element={<ProtectedRoute><TestQuestionsPage /></ProtectedRoute>} />
-              <Route path="/lessons/:lessonId" element={<ProtectedRoute><LessonViewPage /></ProtectedRoute>} />
-              <Route path="/tests/:testId/take" element={<ProtectedRoute><TestTakePage /></ProtectedRoute>} />
-              <Route path="/tests/:attemptId/results" element={<ProtectedRoute><TestResultPage /></ProtectedRoute>} />
-              <Route path="/assignments/:assignmentId" element={<ProtectedRoute><AssignmentViewPage /></ProtectedRoute>} />
-              <Route path="/invitations/:token" element={<ProtectedRoute><InvitationPage /></ProtectedRoute>} />
-              <Route path="/groups" element={<ProtectedRoute><GroupsPage /></ProtectedRoute>} />
-              <Route path="/groups/:id" element={<ProtectedRoute><GroupDetailsPage /></ProtectedRoute>} />
-              <Route path="/analytics" element={<ProtectedRoute><AnalyticsPage /></ProtectedRoute>} />
-              <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
-              <Route path="/admin" element={<ProtectedRoute><AdminPage /></ProtectedRoute>} />
-              <Route path="/" element={<Navigate to="/dashboard" replace />} />
-            </Routes>
-          </main>
-          <ChatWidget
-            isOpen={isChatOpen}
-            onToggle={() => { setIsChatOpen(!isChatOpen); if (isChatOpen) setChatContext(null); }}
-            lessonContext={chatContext}
-            onClearContext={() => setChatContext(null)}
-          />
-        </div>
+        <Routes>
+          {/* Embed-страницы — без Navbar / ChatWidget */}
+          <Route path="/embed/catalog" element={<EmbedCatalogPage />} />
+          <Route path="/embed/course/:id" element={<EmbedCoursePage />} />
+          <Route path="/embed/lesson/:id" element={<EmbedLessonPage />} />
+          <Route path="/embed/test/:id" element={<EmbedTestPage />} />
+
+          {/* Основное приложение */}
+          <Route path="*" element={
+            <div className="app">
+              <Navbar />
+              <main className="main-content">
+                <Routes>
+                  <Route path="/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
+                  <Route path="/register" element={<GuestRoute><RegisterPage /></GuestRoute>} />
+                  <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+                  <Route path="/courses" element={<ProtectedRoute><CoursesPage /></ProtectedRoute>} />
+                  <Route path="/create-course" element={<ProtectedRoute><CreateCoursePage /></ProtectedRoute>} />
+                  <Route path="/courses/:id" element={<ProtectedRoute><CourseDetailsPage /></ProtectedRoute>} />
+                  <Route path="/tests/:testId/questions" element={<ProtectedRoute><TestQuestionsPage /></ProtectedRoute>} />
+                  <Route path="/lessons/:lessonId" element={<ProtectedRoute><LessonViewPage /></ProtectedRoute>} />
+                  <Route path="/tests/:testId/take" element={<ProtectedRoute><TestTakePage /></ProtectedRoute>} />
+                  <Route path="/tests/:attemptId/results" element={<ProtectedRoute><TestResultPage /></ProtectedRoute>} />
+                  <Route path="/assignments/:assignmentId" element={<ProtectedRoute><AssignmentViewPage /></ProtectedRoute>} />
+                  <Route path="/invitations/:token" element={<ProtectedRoute><InvitationPage /></ProtectedRoute>} />
+                  <Route path="/groups" element={<ProtectedRoute><GroupsPage /></ProtectedRoute>} />
+                  <Route path="/groups/:id" element={<ProtectedRoute><GroupDetailsPage /></ProtectedRoute>} />
+                  <Route path="/analytics" element={<ProtectedRoute><AnalyticsPage /></ProtectedRoute>} />
+                  <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+                  <Route path="/admin" element={<ProtectedRoute><AdminPage /></ProtectedRoute>} />
+                  <Route path="/integration" element={<ProtectedRoute><IntegrationPage /></ProtectedRoute>} />
+                  <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                </Routes>
+              </main>
+              <ChatWidget
+                isOpen={isChatOpen}
+                onToggle={() => { setIsChatOpen(!isChatOpen); if (isChatOpen) setChatContext(null); }}
+                lessonContext={chatContext}
+                onClearContext={() => setChatContext(null)}
+              />
+            </div>
+          } />
+        </Routes>
       </Router>
     </AuthProvider>
   );
