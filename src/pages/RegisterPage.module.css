@@ -486,6 +486,43 @@
   color: var(--color-primary);
 }
 
+/* Mobile App (Tauri) */
+.containerMobile {
+  height: 100vh;
+  min-height: unset;
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+}
+
+.containerMobile .formSide {
+  flex: none;
+  width: 100%;
+  padding: 1.5rem;
+  overflow-y: auto;
+  max-height: 100%;
+  -webkit-overflow-scrolling: touch;
+}
+
+.containerMobile .formCard {
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+.mobileLogo {
+  text-align: center;
+  font-size: 3rem;
+  margin-bottom: 0.25rem;
+}
+
+.containerMobile .formHeader {
+  margin-bottom: 1rem;
+}
+
+.containerMobile .progressSteps {
+  margin-bottom: 1.25rem;
+}
+
 /* Responsive */
 @media (max-width: 1024px) {
   .container {

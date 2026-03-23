@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { usePlatform } from '../contexts/PlatformContext';
 import { type RegisterRequest, UserRole } from '../types';
 import styles from './RegisterPage.module.css';
 
@@ -19,6 +20,7 @@ const RegisterPage: React.FC = () => {
   const [step, setStep] = useState(1);
 
   const { register } = useAuth();
+  const { isMobileApp } = usePlatform();
   const navigate = useNavigate();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -78,51 +80,54 @@ const RegisterPage: React.FC = () => {
   };
 
   return (
-    <div className={styles.container}>
+    <div className={`${styles.container} ${isMobileApp ? styles.containerMobile : ''}`}>
       {/* Background */}
       <div className={styles.bgGradient}></div>
       <div className={styles.bgPattern}></div>
 
-      {/* Left Side - Branding */}
-      <div className={styles.brandingSide}>
-        <div className={styles.brandingContent}>
-          <div className={styles.logoLarge}>🚀</div>
-          <h1 className={styles.brandTitle}>Присоединяйтесь!</h1>
-          <p className={styles.brandSubtitle}>
-            Станьте частью образовательного сообщества EduMind
-          </p>
-          
-          <div className={styles.stats}>
-            <div className={styles.stat}>
-              <span className={styles.statValue}>1000+</span>
-              <span className={styles.statLabel}>Студентов</span>
+      {/* Left Side - Branding (hidden on mobile app) */}
+      {!isMobileApp && (
+        <div className={styles.brandingSide}>
+          <div className={styles.brandingContent}>
+            <div className={styles.logoLarge}>🚀</div>
+            <h1 className={styles.brandTitle}>Присоединяйтесь!</h1>
+            <p className={styles.brandSubtitle}>
+              Станьте частью образовательного сообщества EduMind
+            </p>
+            
+            <div className={styles.stats}>
+              <div className={styles.stat}>
+                <span className={styles.statValue}>1000+</span>
+                <span className={styles.statLabel}>Студентов</span>
+              </div>
+              <div className={styles.stat}>
+                <span className={styles.statValue}>50+</span>
+                <span className={styles.statLabel}>Курсов</span>
+              </div>
+              <div className={styles.stat}>
+                <span className={styles.statValue}>95%</span>
+                <span className={styles.statLabel}>Успеваемость</span>
+              </div>
             </div>
-            <div className={styles.stat}>
-              <span className={styles.statValue}>50+</span>
-              <span className={styles.statLabel}>Курсов</span>
-            </div>
-            <div className={styles.stat}>
-              <span className={styles.statValue}>95%</span>
-              <span className={styles.statLabel}>Успеваемость</span>
-            </div>
-          </div>
 
-          <div className={styles.testimonial}>
-            <p>"EduMind помог мне освоить программирование за 3 месяца!"</p>
-            <div className={styles.testimonialAuthor}>
-              <span className={styles.avatar}>👨‍💻</span>
-              <div>
-                <strong>Алексей К.</strong>
-                <span>Студент</span>
+            <div className={styles.testimonial}>
+              <p>"EduMind помог мне освоить программирование за 3 месяца!"</p>
+              <div className={styles.testimonialAuthor}>
+                <span className={styles.avatar}>👨‍💻</span>
+                <div>
+                  <strong>Алексей К.</strong>
+                  <span>Студент</span>
+                </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
+      )}
 
-      {/* Right Side - Form */}
+      {/* Form */}
       <div className={styles.formSide}>
         <div className={styles.formCard}>
+          {isMobileApp && <div className={styles.mobileLogo}>🚀</div>}
           <div className={styles.formHeader}>
             <h2 className={styles.formTitle}>Создать аккаунт</h2>
             <p className={styles.formSubtitle}>
@@ -298,15 +303,17 @@ const RegisterPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className={styles.terms}>
-                  <label>
-                    <input type="checkbox" required />
-                    <span>
-                      Я принимаю <a href="#">условия использования</a> и{' '}
-                      <a href="#">политику конфиденциальности</a>
-                    </span>
-                  </label>
-                </div>
+                {!isMobileApp && (
+                  <div className={styles.terms}>
+                    <label>
+                      <input type="checkbox" required />
+                      <span>
+                        Я принимаю <a href="#">условия использования</a> и{' '}
+                        <a href="#">политику конфиденциальности</a>
+                      </span>
+                    </label>
+                  </div>
+                )}
 
                 <div className={styles.buttonRow}>
                   <button

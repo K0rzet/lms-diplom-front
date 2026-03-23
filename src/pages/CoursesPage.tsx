@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { UserRole, CourseStatus, type Course } from '../types';
+import { UserRole, type Course } from '../types';
 import { coursesApi, usersApi } from '../api/client';
 import styles from './CoursesPage.module.css';
 

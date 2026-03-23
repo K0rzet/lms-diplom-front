@@ -383,6 +383,32 @@
   font-family: 'JetBrains Mono', monospace;
 }
 
+/* Mobile App (Tauri) */
+.containerMobile {
+  height: 100vh;
+  min-height: unset;
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+}
+
+.containerMobile .formSide {
+  flex: none;
+  width: 100%;
+  padding: 1.5rem;
+}
+
+.containerMobile .formCard {
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+.mobileLogo {
+  text-align: center;
+  font-size: 3.5rem;
+  margin-bottom: 0.5rem;
+}
+
 /* Responsive */
 @media (max-width: 1024px) {
   .container {

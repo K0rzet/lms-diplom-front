@@ -28,8 +28,8 @@ const navItems: NavItem[] = [
 ];
 
 const sidebarVariants = {
-  expanded: { width: 240, transition: { duration: 0.3, ease: [0.4, 0, 0.2, 1] } },
-  collapsed: { width: 68, transition: { duration: 0.3, ease: [0.4, 0, 0.2, 1] } },
+  expanded: { width: 240, transition: { duration: 0.3, ease: [0.4, 0, 0.2, 1] as const } },
+  collapsed: { width: 68, transition: { duration: 0.3, ease: [0.4, 0, 0.2, 1] as const } },
 };
 
 const labelVariants = {
@@ -45,8 +45,8 @@ const mobileOverlayVariants = {
 
 const mobilePanelVariants = {
   hidden: { x: '-100%' },
-  visible: { x: 0, transition: { duration: 0.3, ease: [0.4, 0, 0.2, 1] } },
-  exit: { x: '-100%', transition: { duration: 0.25, ease: [0.4, 0, 0.2, 1] } },
+  visible: { x: 0, transition: { duration: 0.3, ease: [0.4, 0, 0.2, 1] as const } },
+  exit: { x: '-100%', transition: { duration: 0.25, ease: [0.4, 0, 0.2, 1] as const } },
 };
 
 const Sidebar: React.FC = () => {

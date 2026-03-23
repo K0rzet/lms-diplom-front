@@ -1,5 +1,6 @@
 :root {
   --sidebar-width: 0px;
+  --tabbar-height: 0px;
 }
 
 .app {
@@ -7,6 +8,11 @@
   width: 100%;
   display: flex;
   flex-direction: row;
+}
+
+.app--mobile {
+  flex-direction: column;
+  padding-top: calc(28px + env(safe-area-inset-top, 0px));
 }
 
 .main-content {
@@ -17,12 +23,23 @@
   transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+.main-content--mobile {
+  margin-left: 0;
+  padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+}
+
+.main-content--mobile-guest {
+  margin-left: 0;
+  padding-bottom: 0;
+  min-height: calc(100vh - 28px - env(safe-area-inset-top, 0px));
+}
+
 @media (max-width: 767px) {
-  .app {
+  .app:not(.app--mobile) {
     flex-direction: column;
   }
 
-  .main-content {
+  .main-content:not(.main-content--mobile) {
     margin-left: 0;
     min-height: 0;
     flex: 1;

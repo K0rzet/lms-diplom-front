@@ -401,7 +401,7 @@ const IntegrationPage = () => {
   const [materialsLoading, setMaterialsLoading] = useState(false);
   const [embedType, setEmbedType] = useState<'course' | 'lesson' | 'test' | 'catalog'>('course');
   const [selectedId, setSelectedId] = useState('');
-  const [selectedLabel, setSelectedLabel] = useState('');
+  const [, setSelectedLabel] = useState('');
   const [embedWidth, setEmbedWidth] = useState('100%');
   const [embedHeight, setEmbedHeight] = useState('600');
   const [selectedApiKey, setSelectedApiKey] = useState('');

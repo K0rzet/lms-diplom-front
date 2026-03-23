@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { UserRole, QuestionType, TestType, TestAccess } from '../types';
+import { UserRole, QuestionType } from '../types';
 import { testsApi, aiApi } from '../api/client';
 import styles from './TestQuestionsPage.module.css';
 

@@ -1,22 +1,24 @@
-import { Node, mergeAttributes } from '@tiptap/core';
-import { ReactNodeViewRenderer, NodeViewWrapper } from '@tiptap/react';
+import { Node, mergeAttributes, type CommandProps } from '@tiptap/core';
+import { ReactNodeViewRenderer, NodeViewWrapper, type ReactNodeViewProps } from '@tiptap/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-interface ResizableImageNodeProps {
-  node: {
-    attrs: {
-      src: string;
-      alt?: string;
-      title?: string;
-      width?: number | string;
+type ImageAttrs = {
+  src?: string | null;
+  alt?: string | null;
+  title?: string | null;
+  width?: number | string | null;
+};
+
+declare module '@tiptap/core' {
+  interface Commands<ReturnType> {
+    image: {
+      setImage: (options: { src: string; alt?: string; title?: string; width?: number }) => ReturnType;
     };
-  };
-  updateAttributes: (attrs: Record<string, unknown>) => void;
-  selected: boolean;
+  }
 }
 
-const ResizableImageNode = ({ node, updateAttributes, selected }: ResizableImageNodeProps) => {
-  const { src, alt, title, width } = node.attrs;
+const ResizableImageNode = ({ node, updateAttributes, selected }: ReactNodeViewProps) => {
+  const { src, alt, title, width } = node.attrs as ImageAttrs;
   const containerRef = useRef<HTMLDivElement>(null);
   const [currentWidth, setCurrentWidth] = useState<number | null>(null);
   const dragWidthRef = useRef(0);
@@ -86,7 +88,7 @@ const ResizableImageNode = ({ node, updateAttributes, selected }: ResizableImage
         style={{ display: 'inline-block', position: 'relative', maxWidth: '100%' }}
       >
         <img
-          src={src}
+          src={src ?? ''}
           alt={alt || ''}
           title={title || ''}
           style={imgStyle}
@@ -142,12 +144,13 @@ export const ResizableImage = Node.create({
 
   addCommands() {
     return {
-      setImage: (options: { src: string; alt?: string; title?: string; width?: number }) => ({ commands }) => {
-        return commands.insertContent({
-          type: this.name,
-          attrs: options,
-        });
-      },
+      setImage:
+        (options: { src: string; alt?: string; title?: string; width?: number }) =>
+        ({ commands }: CommandProps): boolean =>
+          commands.insertContent({
+            type: this.name,
+            attrs: options,
+          }),
     };
   },
 });

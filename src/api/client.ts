@@ -5,7 +5,11 @@ import type {
   CourseCoAuthor, EnrollmentRequest, CourseInvitation, Group, GroupMember,
 } from '../types';
 
-const API_BASE_URL = '/api';
+const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+const TAURI_SERVER = import.meta.env.VITE_API_SERVER || 'http://10.0.2.2:3000';
+const API_BASE_URL = isTauri ? TAURI_SERVER : '/api';
+
+export const UPLOADS_BASE_URL = isTauri ? TAURI_SERVER : '';
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,

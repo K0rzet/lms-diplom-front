@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { UserRole, TestType, TestAccess, TestStatus } from '../types';
+import { UserRole, TestType, TestAccess } from '../types';
 import type { Test } from '../types';
 import { testsApi, aiApi } from '../api/client';
 import styles from './MyTestsPage.module.css';

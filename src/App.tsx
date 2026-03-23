@@ -1,9 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider } from './contexts/AuthContext';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { PlatformProvider, usePlatform } from './contexts/PlatformContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import GuestRoute from './components/GuestRoute';
 import Sidebar from './components/Sidebar';
+import MobileTabBar from './components/MobileTabBar';
 import ChatWidget from './components/ChatWidget';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
@@ -36,9 +38,11 @@ interface LessonContext {
   courseTitle?: string;
 }
 
-function App() {
+function AppShell() {
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [chatContext, setChatContext] = useState<LessonContext | null>(null);
+  const { isMobileApp } = usePlatform();
+  const { isAuthenticated } = useAuth();
 
   const handleOpenChat = useCallback((e: Event) => {
     const detail = (e as CustomEvent).detail;
@@ -54,55 +58,72 @@ function App() {
   }, [handleOpenChat]);
 
   return (
-    <AuthProvider>
-      <Router>
-        <Routes>
-          {/* Embed-страницы — без Navbar / ChatWidget */}
+    <Routes>
+      {!isMobileApp && (
+        <>
           <Route path="/embed/catalog" element={<EmbedCatalogPage />} />
           <Route path="/embed/course/:id" element={<EmbedCoursePage />} />
           <Route path="/embed/lesson/:id" element={<EmbedLessonPage />} />
           <Route path="/embed/test/:id" element={<EmbedTestPage />} />
+        </>
+      )}
 
-          {/* Основное приложение */}
-          <Route path="*" element={
-            <div className="app">
-              <Sidebar />
-              <main className="main-content">
-                <Routes>
-                  <Route path="/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
-                  <Route path="/register" element={<GuestRoute><RegisterPage /></GuestRoute>} />
-                  <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
-                  <Route path="/courses" element={<ProtectedRoute><CoursesPage /></ProtectedRoute>} />
+      <Route path="*" element={
+        <div className={`app ${isMobileApp ? 'app--mobile' : ''}`}>
+          {!isMobileApp && <Sidebar />}
+          <main className={`main-content ${isMobileApp ? (isAuthenticated ? 'main-content--mobile' : 'main-content--mobile-guest') : ''}`}>
+            <Routes>
+              <Route path="/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
+              <Route path="/register" element={<GuestRoute><RegisterPage /></GuestRoute>} />
+              <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+              <Route path="/courses" element={<ProtectedRoute><CoursesPage /></ProtectedRoute>} />
+              <Route path="/courses/:id" element={<ProtectedRoute><CourseDetailsPage /></ProtectedRoute>} />
+              <Route path="/my-tests" element={<ProtectedRoute><MyTestsPage /></ProtectedRoute>} />
+              <Route path="/tests/:testId/questions" element={<ProtectedRoute><TestQuestionsPage /></ProtectedRoute>} />
+              <Route path="/tests/:testId/statistics" element={<ProtectedRoute><TestStatisticsPage /></ProtectedRoute>} />
+              <Route path="/lessons/:lessonId" element={<ProtectedRoute><LessonViewPage /></ProtectedRoute>} />
+              <Route path="/tests/:testId/take" element={<ProtectedRoute><TestTakePage /></ProtectedRoute>} />
+              <Route path="/tests/:attemptId/results" element={<ProtectedRoute><TestResultPage /></ProtectedRoute>} />
+              <Route path="/assignments/:assignmentId" element={<ProtectedRoute><AssignmentViewPage /></ProtectedRoute>} />
+              <Route path="/invitations/:token" element={<ProtectedRoute><InvitationPage /></ProtectedRoute>} />
+              <Route path="/groups" element={<ProtectedRoute><GroupsPage /></ProtectedRoute>} />
+              <Route path="/groups/:id" element={<ProtectedRoute><GroupDetailsPage /></ProtectedRoute>} />
+              <Route path="/analytics" element={<ProtectedRoute><AnalyticsPage /></ProtectedRoute>} />
+              <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+              {!isMobileApp && (
+                <>
                   <Route path="/create-course" element={<ProtectedRoute><CreateCoursePage /></ProtectedRoute>} />
-                  <Route path="/courses/:id" element={<ProtectedRoute><CourseDetailsPage /></ProtectedRoute>} />
-                  <Route path="/my-tests" element={<ProtectedRoute><MyTestsPage /></ProtectedRoute>} />
-                  <Route path="/tests/:testId/questions" element={<ProtectedRoute><TestQuestionsPage /></ProtectedRoute>} />
-                  <Route path="/tests/:testId/statistics" element={<ProtectedRoute><TestStatisticsPage /></ProtectedRoute>} />
-                  <Route path="/lessons/:lessonId" element={<ProtectedRoute><LessonViewPage /></ProtectedRoute>} />
-                  <Route path="/tests/:testId/take" element={<ProtectedRoute><TestTakePage /></ProtectedRoute>} />
-                  <Route path="/tests/:attemptId/results" element={<ProtectedRoute><TestResultPage /></ProtectedRoute>} />
-                  <Route path="/assignments/:assignmentId" element={<ProtectedRoute><AssignmentViewPage /></ProtectedRoute>} />
-                  <Route path="/invitations/:token" element={<ProtectedRoute><InvitationPage /></ProtectedRoute>} />
-                  <Route path="/groups" element={<ProtectedRoute><GroupsPage /></ProtectedRoute>} />
-                  <Route path="/groups/:id" element={<ProtectedRoute><GroupDetailsPage /></ProtectedRoute>} />
-                  <Route path="/analytics" element={<ProtectedRoute><AnalyticsPage /></ProtectedRoute>} />
-                  <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
                   <Route path="/admin" element={<ProtectedRoute><AdminPage /></ProtectedRoute>} />
                   <Route path="/integration" element={<ProtectedRoute><IntegrationPage /></ProtectedRoute>} />
-                  <Route path="/" element={<Navigate to="/dashboard" replace />} />
-                </Routes>
-              </main>
-              <ChatWidget
-                isOpen={isChatOpen}
-                onToggle={() => { setIsChatOpen(!isChatOpen); if (isChatOpen) setChatContext(null); }}
-                lessonContext={chatContext}
-                onClearContext={() => setChatContext(null)}
-              />
-            </div>
-          } />
-        </Routes>
-      </Router>
-    </AuthProvider>
+                </>
+              )}
+              <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            </Routes>
+          </main>
+          {isMobileApp && isAuthenticated && <MobileTabBar />}
+          {!isMobileApp && (
+            <ChatWidget
+              isOpen={isChatOpen}
+              onToggle={() => { setIsChatOpen(!isChatOpen); if (isChatOpen) setChatContext(null); }}
+              lessonContext={chatContext}
+              onClearContext={() => setChatContext(null)}
+            />
+          )}
+        </div>
+      } />
+    </Routes>
+  );
+}
+
+function App() {
+  return (
+    <PlatformProvider>
+      <AuthProvider>
+        <Router>
+          <AppShell />
+        </Router>
+      </AuthProvider>
+    </PlatformProvider>
   );
 }
 

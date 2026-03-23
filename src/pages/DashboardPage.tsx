@@ -70,7 +70,6 @@ const DashboardPage: React.FC = () => {
 
   const recentAttempts = testAttempts.slice(0, 5);
   const teacherDrafts = myCourses.filter(c => c.status === CourseStatus.DRAFT);
-  const teacherPublished = myCourses.filter(c => c.status === CourseStatus.PUBLISHED);
 
   return (
     <div className={styles.container}>
