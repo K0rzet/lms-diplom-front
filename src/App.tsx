@@ -57,6 +57,26 @@ function AppShell() {
     return () => window.removeEventListener('openChat', handleOpenChat);
   }, [handleOpenChat]);
 
+  useEffect(() => {
+    const html = document.documentElement;
+    const body = document.body;
+    const root = document.getElementById('root');
+    if (isMobileApp) {
+      html.classList.add('tauri-mobile');
+      body.classList.add('tauri-mobile');
+      root?.classList.add('tauri-mobile');
+    } else {
+      html.classList.remove('tauri-mobile');
+      body.classList.remove('tauri-mobile');
+      root?.classList.remove('tauri-mobile');
+    }
+    return () => {
+      html.classList.remove('tauri-mobile');
+      body.classList.remove('tauri-mobile');
+      root?.classList.remove('tauri-mobile');
+    };
+  }, [isMobileApp]);
+
   return (
     <Routes>
       {!isMobileApp && (
@@ -120,7 +140,9 @@ function App() {
     <PlatformProvider>
       <AuthProvider>
         <Router>
-          <AppShell />
+          <div className="app-viewport">
+            <AppShell />
+          </div>
         </Router>
       </AuthProvider>
     </PlatformProvider>

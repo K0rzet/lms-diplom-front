@@ -1,6 +1,8 @@
 :root {
   --sidebar-width: 0px;
   --tabbar-height: 0px;
+  --mobile-safe-top: calc(28px + env(safe-area-inset-top, 0px));
+  --mobile-tab-row-height: 64px;
 }
 
 .app {
@@ -10,9 +12,14 @@
   flex-direction: row;
 }
 
+/* Tauri mobile: корень не скроллится — только main; таббар в потоке, не fixed */
 .app--mobile {
+  flex: 1;
+  min-height: 0;
   flex-direction: column;
-  padding-top: calc(28px + env(safe-area-inset-top, 0px));
+  width: 100%;
+  box-sizing: border-box;
+  padding-top: var(--mobile-safe-top);
 }
 
 .main-content {
@@ -25,13 +32,21 @@
 
 .main-content--mobile {
   margin-left: 0;
-  padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+  min-height: 0;
+  flex: 1;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
 }
 
 .main-content--mobile-guest {
   margin-left: 0;
-  padding-bottom: 0;
-  min-height: calc(100vh - 28px - env(safe-area-inset-top, 0px));
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 @media (max-width: 767px) {

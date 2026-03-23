@@ -1,17 +1,33 @@
 .tabBar {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
+  flex-shrink: 0;
+  width: 100%;
+  position: relative;
   z-index: 300;
   display: flex;
-  align-items: stretch;
-  justify-content: space-around;
-  height: 64px;
-  padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px));
+  flex-direction: column;
   background: rgba(12, 12, 30, 0.95);
   backdrop-filter: blur(24px);
   border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.tabRow {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-around;
+  min-height: 64px;
+  height: 64px;
+}
+
+/*
+ * Зона под системную навигацию Android (3 кнопки / жесты).
+ * В Android WebView env(safe-area-inset-bottom) часто 0 — без fallback панель рисуется поверх таббара.
+ */
+.safeBottom {
+  flex-shrink: 0;
+  width: 100%;
+  /* не меньше ~48dp под типичную nav bar; на iPhone с inset берётся больший из двух */
+  height: max(env(safe-area-inset-bottom, 0px), 48px);
+  pointer-events: none;
 }
 
 .tab {

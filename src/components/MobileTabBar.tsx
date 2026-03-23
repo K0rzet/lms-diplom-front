@@ -34,20 +34,23 @@ const MobileTabBar: React.FC = () => {
     <nav className={styles.tabBar}>
       <div className={`${styles.otaDot} ${isOtaMode ? styles.otaDotOnline : styles.otaDotOffline}`}
            title={isOtaMode ? 'OTA: онлайн' : 'Оффлайн-режим'} />
-      {visibleTabs.map(tab => {
-        const active = location.pathname === tab.to
-          || location.pathname.startsWith(tab.to + '/');
-        return (
-          <Link
-            key={tab.to}
-            to={tab.to}
-            className={`${styles.tab} ${active ? styles.tabActive : ''}`}
-          >
-            <span className={styles.tabIcon}>{tab.icon}</span>
-            <span className={styles.tabLabel}>{tab.label}</span>
-          </Link>
-        );
-      })}
+      <div className={styles.tabRow}>
+        {visibleTabs.map(tab => {
+          const active = location.pathname === tab.to
+            || location.pathname.startsWith(tab.to + '/');
+          return (
+            <Link
+              key={tab.to}
+              to={tab.to}
+              className={`${styles.tab} ${active ? styles.tabActive : ''}`}
+            >
+              <span className={styles.tabIcon}>{tab.icon}</span>
+              <span className={styles.tabLabel}>{tab.label}</span>
+            </Link>
+          );
+        })}
+      </div>
+      <div className={styles.safeBottom} aria-hidden="true" />
     </nav>
   );
 };
