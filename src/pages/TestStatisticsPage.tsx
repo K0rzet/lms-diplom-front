@@ -71,7 +71,7 @@ const TestStatisticsPage: React.FC = () => {
         <button onClick={() => navigate(-1)} className={styles.backLink}>← Назад</button>
         <h1 className={styles.title}>Статистика: {stats.title}</h1>
         <p className={styles.subtitle}>
-          {isSurvey ? 'Опрос' : 'Тест'} — {stats.totalAttempts} прохождений
+          {isSurvey ? 'Опрос' : 'Тест'} – {stats.totalAttempts} прохождений
         </p>
       </div>
 

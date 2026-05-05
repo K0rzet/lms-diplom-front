@@ -180,7 +180,7 @@ const ChatWidget: React.FC<ChatWidgetProps> = ({ isOpen, onToggle, lessonContext
               </>
             ) : (
               <>
-                <p>Привет! Я AI-помощник EduMind Assistant.</p>
+                <p>Привет! Я AI-помощник ФокусУма.</p>
                 <p>Задайте мне любой вопрос по курсам или обучению!</p>
               </>
             )}

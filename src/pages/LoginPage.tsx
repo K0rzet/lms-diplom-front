@@ -55,7 +55,7 @@ const LoginPage: React.FC = () => {
         <div className={styles.brandingSide}>
           <div className={styles.brandingContent}>
             <div className={styles.logoLarge}>🎓</div>
-            <h1 className={styles.brandTitle}>EduMind Assistant</h1>
+            <h1 className={styles.brandTitle}>ФокусУма</h1>
             <p className={styles.brandSubtitle}>
               Интеллектуальная образовательная платформа с AI-поддержкой
             </p>

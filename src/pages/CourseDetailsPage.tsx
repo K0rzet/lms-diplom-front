@@ -787,7 +787,7 @@ const CourseDetailsPage: React.FC = () => {
                           <div className={styles.aiStructModuleHead}>
                             <span className={styles.aiStructModuleNum}>{mi + 1}</span>
                             <strong>{mod.title}</strong>
-                            {mod.description && <span className={styles.aiStructModuleDesc}> — {mod.description}</span>}
+                            {mod.description && <span className={styles.aiStructModuleDesc}> – {mod.description}</span>}
                           </div>
                           <div className={styles.aiStructItems}>
                             {mod.lessons.map((les, li) => (

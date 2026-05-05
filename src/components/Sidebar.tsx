@@ -135,7 +135,7 @@ const Sidebar: React.FC = () => {
           <button className={styles.burger} onClick={() => setMobileOpen(true)} aria-label="Меню">
             <span /><span /><span />
           </button>
-          <Link to="/dashboard" className={styles.mobileLogo}>EduMind</Link>
+          <Link to="/dashboard" className={styles.mobileLogo}>ФокусУма</Link>
           <div className={styles.mobileRight}>
             <SearchBar />
             <NotificationsDropdown />
@@ -162,7 +162,7 @@ const Sidebar: React.FC = () => {
               >
                 <div className={styles.mobilePanelHeader}>
                   <Link to="/dashboard" className={styles.mobilePanelLogo}>
-                    🎓 EduMind
+                    🎓 ФокусУма
                   </Link>
                   <button className={styles.mobileClose} onClick={() => setMobileOpen(false)}>✕</button>
                 </div>
@@ -220,7 +220,7 @@ const Sidebar: React.FC = () => {
       <div className={styles.sidebarInner}>
         {/* Logo */}
         <div className={styles.logoSection}>
-          <Link to="/dashboard" className={styles.logoLink} title="EduMind Assistant">
+          <Link to="/dashboard" className={styles.logoLink} title="ФокусУма">
             <span className={styles.logoIcon}>🎓</span>
             <AnimatePresence>
               {expanded && (
@@ -231,7 +231,7 @@ const Sidebar: React.FC = () => {
                   animate="show"
                   exit="hide"
                 >
-                  EduMind
+                  ФокусУма
                 </motion.span>
               )}
             </AnimatePresence>

@@ -22,7 +22,7 @@ const Navbar: React.FC = () => {
     <nav className={styles.navbar}>
       <div className={styles.container}>
         <Link to="/dashboard" className={styles.logo}>
-          EduMind Assistant
+          ФокусУма
         </Link>
         
         <div className={styles.navLinks}>

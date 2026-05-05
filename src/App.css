@@ -12,7 +12,7 @@
   flex-direction: row;
 }
 
-/* Tauri mobile: корень не скроллится — только main; таббар в потоке, не fixed */
+/* Tauri mobile: корень не скроллится – только main; таббар в потоке, не fixed */
 .app--mobile {
   flex: 1;
   min-height: 0;

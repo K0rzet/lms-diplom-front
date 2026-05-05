@@ -150,7 +150,7 @@ const AdminPage: React.FC = () => {
       {/* Header */}
       <div className={styles.header}>
         <h1 className={styles.title}>Панель администратора</h1>
-        <p className={styles.subtitle}>Управление платформой EduMind Assistant</p>
+        <p className={styles.subtitle}>Управление платформой ФокусУма</p>
       </div>
 
       {/* Tabs */}

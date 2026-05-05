@@ -20,7 +20,7 @@
 
 /*
  * Зона под системную навигацию Android (3 кнопки / жесты).
- * В Android WebView env(safe-area-inset-bottom) часто 0 — без fallback панель рисуется поверх таббара.
+ * В Android WebView env(safe-area-inset-bottom) часто 0 – без fallback панель рисуется поверх таббара.
  */
 .safeBottom {
   flex-shrink: 0;

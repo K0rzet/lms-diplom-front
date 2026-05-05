@@ -57,14 +57,14 @@ const MenuBar = ({ editor, onImageUpload }: { editor: ReturnType<typeof useEdito
       </div>
       <div className={styles.separator} />
       <div className={styles.toolGroup}>
-        <button type="button" onClick={() => editor.chain().focus().toggleBulletList().run()} className={`${styles.toolBtn} ${editor.isActive('bulletList') ? styles.active : ''}`} title="Маркированный список">• —</button>
+        <button type="button" onClick={() => editor.chain().focus().toggleBulletList().run()} className={`${styles.toolBtn} ${editor.isActive('bulletList') ? styles.active : ''}`} title="Маркированный список">• –</button>
         <button type="button" onClick={() => editor.chain().focus().toggleOrderedList().run()} className={`${styles.toolBtn} ${editor.isActive('orderedList') ? styles.active : ''}`} title="Нумерованный список">1.</button>
       </div>
       <div className={styles.separator} />
       <div className={styles.toolGroup}>
         <button type="button" onClick={() => editor.chain().focus().toggleCodeBlock().run()} className={`${styles.toolBtn} ${editor.isActive('codeBlock') ? styles.active : ''}`} title="Блок кода">&lt;/&gt;</button>
         <button type="button" onClick={() => editor.chain().focus().toggleBlockquote().run()} className={`${styles.toolBtn} ${editor.isActive('blockquote') ? styles.active : ''}`} title="Цитата">"</button>
-        <button type="button" onClick={() => editor.chain().focus().setHorizontalRule().run()} className={styles.toolBtn} title="Линия">—</button>
+        <button type="button" onClick={() => editor.chain().focus().setHorizontalRule().run()} className={styles.toolBtn} title="Линия">–</button>
       </div>
       <div className={styles.separator} />
       <div className={styles.toolGroup}>

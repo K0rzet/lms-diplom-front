@@ -24,7 +24,7 @@ const EmbedDemoPage: React.FC = () => {
   const script = document.createElement('script');
   script.src = 'https://your-domain.com/embed.js';
   script.onload = function() {
-    EduMindEmbed.init({
+    ФокусУмаEmbed.init({
       containerId: 'edumind-test-container',
       testId: '${testId}',
       theme: '${theme}',
@@ -41,7 +41,7 @@ const EmbedDemoPage: React.FC = () => {
   `.trim();
 
   const reactCode = `
-import { EduMindTest } from '@edumind/embed-react';
+import { ФокусУмаTest } from '@edumind/embed-react';
 
 function MyComponent() {
   const handleTestComplete = (result) => {
@@ -49,7 +49,7 @@ function MyComponent() {
   };
 
   return (
-    <EduMindTest
+    <ФокусУмаTest
       testId="${testId}"
       theme="${theme}"
       width="${width}"
@@ -65,7 +65,7 @@ function MyComponent() {
       <div className={styles.header}>
         <h1 className={styles.title}>Демонстрация встраивания тестов</h1>
         <p className={styles.subtitle}>
-          EduMind Assistant позволяет легко интегрировать тесты в любые веб-сайты
+          ФокусУма позволяет легко интегрировать тесты в любые веб-сайты
         </p>
       </div>
 

@@ -334,7 +334,7 @@ const CreateCoursePage: React.FC = () => {
                       <span className={styles.structureModuleNum}>{mi + 1}</span>
                       <div>
                         <strong>{mod.title}</strong>
-                        {mod.description && <span className={styles.structureModuleDesc}> — {mod.description}</span>}
+                        {mod.description && <span className={styles.structureModuleDesc}> – {mod.description}</span>}
                       </div>
                     </div>
                     <div className={styles.structureItems}>
@@ -401,7 +401,7 @@ const CreateCoursePage: React.FC = () => {
                               <span className={styles.structureModuleNum}>{mi + 1}</span>
                               <div>
                                 <strong>{mod.title}</strong>
-                                {mod.description && <span className={styles.structureModuleDesc}> — {mod.description}</span>}
+                                {mod.description && <span className={styles.structureModuleDesc}> – {mod.description}</span>}
                               </div>
                             </div>
                             <div className={styles.structureItems}>

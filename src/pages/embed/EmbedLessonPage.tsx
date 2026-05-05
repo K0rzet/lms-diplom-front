@@ -93,7 +93,7 @@ const EmbedLessonPage = () => {
         </div>
       )}
 
-      <div className={styles.branding}>Powered by <strong>EduMind</strong></div>
+      <div className={styles.branding}>Powered by <strong>ФокусУма</strong></div>
     </div>
   );
 };

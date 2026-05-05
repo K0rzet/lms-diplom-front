@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { PlatformProvider, usePlatform } from './contexts/PlatformContext';
+import { ThemeQueryProvider } from './contexts/ThemeQueryContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import GuestRoute from './components/GuestRoute';
 import Sidebar from './components/Sidebar';
@@ -140,9 +141,11 @@ function App() {
     <PlatformProvider>
       <AuthProvider>
         <Router>
-          <div className="app-viewport">
-            <AppShell />
-          </div>
+          <ThemeQueryProvider>
+            <div className="app-viewport">
+              <AppShell />
+            </div>
+          </ThemeQueryProvider>
         </Router>
       </AuthProvider>
     </PlatformProvider>

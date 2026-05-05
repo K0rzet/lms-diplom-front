@@ -73,7 +73,7 @@ const EmbedTestPage = () => {
           <p>Вы ответили на {Object.keys(answers).length} из {test.questions.length} вопросов</p>
           {isSurvey && <p>Спасибо за участие!</p>}
         </div>
-        <div className={styles.branding}>Powered by <strong>EduMind</strong></div>
+        <div className={styles.branding}>Powered by <strong>ФокусУма</strong></div>
       </div>
     );
   }
@@ -153,7 +153,7 @@ const EmbedTestPage = () => {
         )}
       </div>
 
-      <div className={styles.branding}>Powered by <strong>EduMind</strong></div>
+      <div className={styles.branding}>Powered by <strong>ФокусУма</strong></div>
     </div>
   );
 };

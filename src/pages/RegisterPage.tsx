@@ -92,7 +92,7 @@ const RegisterPage: React.FC = () => {
             <div className={styles.logoLarge}>🚀</div>
             <h1 className={styles.brandTitle}>Присоединяйтесь!</h1>
             <p className={styles.brandSubtitle}>
-              Станьте частью образовательного сообщества EduMind
+              Станьте частью образовательного сообщества ФокусУма
             </p>
             
             <div className={styles.stats}>
@@ -111,7 +111,7 @@ const RegisterPage: React.FC = () => {
             </div>
 
             <div className={styles.testimonial}>
-              <p>"EduMind помог мне освоить программирование за 3 месяца!"</p>
+              <p>"ФокусУма помог мне освоить программирование за 3 месяца!"</p>
               <div className={styles.testimonialAuthor}>
                 <span className={styles.avatar}>👨‍💻</span>
                 <div>

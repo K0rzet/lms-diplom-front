@@ -181,7 +181,7 @@
   }
 }
 
-/* Enrollment types — карточки + кастомное радио */
+/* Enrollment types – карточки + кастомное радио */
 .enrollmentTypes {
   display: flex;
   flex-direction: column;

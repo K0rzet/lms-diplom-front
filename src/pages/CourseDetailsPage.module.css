@@ -819,7 +819,7 @@
   color: var(--color-text-secondary);
 }
 
-/* Права соавтора — карточки + чекбоксы */
+/* Права соавтора – карточки + чекбоксы */
 .permSectionLabel {
   font-size: 0.8rem;
   font-weight: 600;
@@ -915,7 +915,7 @@
   color: var(--color-text-muted);
 }
 
-/* Тип ответа в задании — компактные карточки в ряд */
+/* Тип ответа в задании – компактные карточки в ряд */
 .assignTypeLabel {
   font-size: 0.8rem;
   font-weight: 600;

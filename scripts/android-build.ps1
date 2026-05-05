@@ -1,5 +1,5 @@
 # Сборка/запуск Android через Tauri CLI с корректным PATH (cargo) и JAVA_HOME.
-# Терминал Cursor/VS Code часто не видит cargo до перезапуска — PATH берётся из системы заново.
+# Терминал Cursor/VS Code часто не видит cargo до перезапуска – PATH берётся из системы заново.
 
 param(
     [switch] $Dev,

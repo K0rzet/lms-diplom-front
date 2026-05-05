@@ -28,7 +28,7 @@ const API_ENDPOINTS: ApiEndpoint[] = [
     method: 'POST',
     path: '/embed/keys',
     summary: 'Создание API-ключа',
-    description: 'Создаёт новый ключ интеграции для текущего пользователя. В ответе однократно возвращается secretKey — его необходимо сохранить, повторно получить нельзя.',
+    description: 'Создаёт новый ключ интеграции для текущего пользователя. В ответе однократно возвращается secretKey – его необходимо сохранить, повторно получить нельзя.',
     auth: 'JWT (роль TEACHER / ADMIN)',
     requestBody: [
       { name: 'name', type: 'string', required: true, description: 'Название ключа (произвольное, для удобства идентификации)' },
@@ -193,7 +193,7 @@ Authorization: Bearer <jwt_token>`,
     auth: 'apiKey + HMAC-подпись',
     requestBody: [
       { name: 'apiKey', type: 'string', required: true, description: 'Публичный API-ключ интеграции' },
-      { name: 'externalUserId', type: 'string', required: false, description: 'ID пользователя во внешней системе. Если не передан и ключ имеет allowAnonymous — создаётся анонимная сессия' },
+      { name: 'externalUserId', type: 'string', required: false, description: 'ID пользователя во внешней системе. Если не передан и ключ имеет allowAnonymous – создаётся анонимная сессия' },
       { name: 'timestamp', type: 'string', required: false, description: 'Unix-timestamp в секундах (обязателен, если передан externalUserId)' },
       { name: 'signature', type: 'string', required: false, description: 'HMAC-SHA256 подпись строки "apiKey:externalUserId:timestamp" (обязательна, если передан externalUserId)' },
     ],
@@ -234,7 +234,7 @@ Content-Type: application/json
     method: 'GET',
     path: '/embed/catalog',
     summary: 'Каталог курсов для встраивания',
-    description: 'Возвращает список опубликованных курсов с флагом isEmbeddable = true. Не требует JWT — работает через CORS для разрешённых доменов или с apiKey.',
+    description: 'Возвращает список опубликованных курсов с флагом isEmbeddable = true. Не требует JWT – работает через CORS для разрешённых доменов или с apiKey.',
     auth: 'apiKey или разрешённый домен',
     responseFields: [
       { name: 'id', type: 'string', required: true, description: 'ID курса' },
@@ -319,7 +319,7 @@ Content-Type: application/json
       response: `{
   "id": "les1...",
   "title": "Что такое React?",
-  "content": "# React\\n\\nReact — это...",
+  "content": "# React\\n\\nReact – это...",
   "course": { "id": "clx...", "title": "React для начинающих" },
   "module": { "id": "mod1...", "title": "Введение" },
   "attachments": [
@@ -335,7 +335,7 @@ Content-Type: application/json
     method: 'GET',
     path: '/embed/test/:id',
     summary: 'Тест (без правильных ответов)',
-    description: 'Возвращает тест с вопросами и вариантами ответов. Правильные ответы НЕ передаются. Тест должен быть опубликован, а курс — иметь isEmbeddable = true.',
+    description: 'Возвращает тест с вопросами и вариантами ответов. Правильные ответы НЕ передаются. Тест должен быть опубликован, а курс – иметь isEmbeddable = true.',
     auth: 'apiKey или разрешённый домен',
     requestParams: [
       { name: 'id', type: 'string', required: true, description: 'ID теста' },
@@ -593,7 +593,7 @@ const embedUrl = '${baseUrl}/embed/${embedType}/${selectedId || ':id'}'
                 <div className={styles.stepNum}>3</div>
                 <div>
                   <h4>Создайте API-ключ</h4>
-                  <p>Во вкладке «API-ключи» создайте ключ. Секрет показывается один раз — сохраните его.</p>
+                  <p>Во вкладке «API-ключи» создайте ключ. Секрет показывается один раз – сохраните его.</p>
                 </div>
               </div>
               <div className={styles.step}>
@@ -611,7 +611,7 @@ const embedUrl = '${baseUrl}/embed/${embedType}/${selectedId || ':id'}'
             <div className={styles.securityGrid}>
               <div className={styles.securityItem}>
                 <h4>HMAC-подпись (рекомендуется)</h4>
-                <p>Ваш сервер подписывает каждый запрос: <code>HMAC-SHA256(secretHash, apiKey:userId:timestamp)</code>. Мы валидируем подпись и создаём сессию — без формы логина.</p>
+                <p>Ваш сервер подписывает каждый запрос: <code>HMAC-SHA256(secretHash, apiKey:userId:timestamp)</code>. Мы валидируем подпись и создаём сессию – без формы логина.</p>
               </div>
               <div className={styles.securityItem}>
                 <h4>Анонимный доступ</h4>
@@ -623,7 +623,7 @@ const embedUrl = '${baseUrl}/embed/${embedType}/${selectedId || ':id'}'
               </div>
               <div className={styles.securityItem}>
                 <h4>Изоляция контента</h4>
-                <p>В iframe видны только материалы выбранного курса — нет доступа к другим курсам, ЛК или админке.</p>
+                <p>В iframe видны только материалы выбранного курса – нет доступа к другим курсам, ЛК или админке.</p>
               </div>
             </div>
           </section>
@@ -799,7 +799,7 @@ const embedUrl = '${baseUrl}/embed/${embedType}/${selectedId || ':id'}'
         <div className={styles.content}>
           <section className={styles.docSection}>
             <h2 className={styles.sectionTitle}>Ключи интеграции</h2>
-            <p className={styles.docText}>Каждый ключ — это отдельная точка подключения. Секрет показывается один раз при создании.</p>
+            <p className={styles.docText}>Каждый ключ – это отдельная точка подключения. Секрет показывается один раз при создании.</p>
 
             <div className={styles.generatorForm}>
               <div className={styles.formGroup}>
@@ -816,7 +816,7 @@ const embedUrl = '${baseUrl}/embed/${embedType}/${selectedId || ':id'}'
                   </span>
                 </label>
                 <p style={{ color: 'var(--color-text-muted)', fontSize: '0.8rem', marginTop: 4 }}>
-                  Если включено — пользователи видят контент без подписи. Подходит для публичных ресурсов.
+                  Если включено – пользователи видят контент без подписи. Подходит для публичных ресурсов.
                 </p>
               </div>
               <button className={styles.addBtn} onClick={handleCreateKey}
@@ -827,7 +827,7 @@ const embedUrl = '${baseUrl}/embed/${embedType}/${selectedId || ':id'}'
 
             {freshSecret && (
               <div className={styles.secretAlert}>
-                <strong>Секретный ключ (сохраните — он больше не будет показан!):</strong>
+                <strong>Секретный ключ (сохраните – он больше не будет показан!):</strong>
                 <div className={styles.codeBlock} style={{ marginTop: 8 }}>
                   <div className={styles.codeHeader}>
                     <span>Secret Key</span>

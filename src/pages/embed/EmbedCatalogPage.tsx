@@ -60,7 +60,7 @@ const EmbedCatalogPage = () => {
         {courses.length === 0 && <p className={styles.empty}>Нет доступных курсов</p>}
       </div>
 
-      <div className={styles.branding}>Powered by <strong>EduMind</strong></div>
+      <div className={styles.branding}>Powered by <strong>ФокусУма</strong></div>
     </div>
   );
 };
