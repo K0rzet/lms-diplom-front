@@ -177,6 +177,26 @@
   margin: 1rem 0;
 }
 
+.lessonBody :global(.ai-generated-lesson-image) {
+  margin: 1.25rem 0;
+}
+
+.lessonBody :global(.ai-generated-lesson-image img) {
+  display: block;
+  width: min(100%, 760px);
+  max-height: 520px;
+  object-fit: contain;
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-sm);
+}
+
+.lessonBody :global(.ai-generated-lesson-image figcaption) {
+  margin-top: 0.5rem;
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
 .lessonBody hr {
   border: none;
   border-top: 1px solid var(--color-border);

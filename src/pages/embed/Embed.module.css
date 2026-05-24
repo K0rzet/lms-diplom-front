@@ -349,6 +349,25 @@
   margin: 12px 0;
 }
 
+.lessonContent :global(.ai-generated-lesson-image) {
+  margin: 18px 0;
+}
+
+.lessonContent :global(.ai-generated-lesson-image img) {
+  display: block;
+  width: min(100%, 760px);
+  max-height: 520px;
+  object-fit: contain;
+  border: 1px solid #e8e8f0;
+}
+
+.lessonContent :global(.ai-generated-lesson-image figcaption) {
+  margin-top: 8px;
+  color: #666;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
 .lessonContent a {
   color: #6c63ff;
   text-decoration: none;
