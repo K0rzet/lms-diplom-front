@@ -12,6 +12,8 @@ marked.setOptions({
 interface LessonContext {
   lessonTitle?: string;
   courseTitle?: string;
+  lessonId?: string;
+  courseId?: string;
 }
 
 interface ChatWidgetProps {
@@ -64,7 +66,12 @@ const ChatWidget: React.FC<ChatWidgetProps> = ({ isOpen, onToggle, lessonContext
 
     try {
       const context = lessonContext?.lessonTitle
-        ? { lessonTitle: lessonContext.lessonTitle, courseTitle: lessonContext.courseTitle }
+        ? {
+          lessonTitle: lessonContext.lessonTitle,
+          courseTitle: lessonContext.courseTitle,
+          lessonId: lessonContext.lessonId,
+          courseId: lessonContext.courseId,
+        }
         : undefined;
       const response = await chatApi.sendMessage(text, context);
       const { userMessage: savedUserMessage, aiMessage } = response.data;

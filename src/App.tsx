@@ -37,6 +37,8 @@ import './App.css';
 interface LessonContext {
   lessonTitle?: string;
   courseTitle?: string;
+  lessonId?: string;
+  courseId?: string;
 }
 
 function AppShell() {
@@ -48,7 +50,12 @@ function AppShell() {
   const handleOpenChat = useCallback((e: Event) => {
     const detail = (e as CustomEvent).detail;
     if (detail?.lessonTitle) {
-      setChatContext({ lessonTitle: detail.lessonTitle, courseTitle: detail.courseTitle });
+      setChatContext({
+        lessonTitle: detail.lessonTitle,
+        courseTitle: detail.courseTitle,
+        lessonId: detail.lessonId,
+        courseId: detail.courseId,
+      });
     }
     setIsChatOpen(true);
   }, []);

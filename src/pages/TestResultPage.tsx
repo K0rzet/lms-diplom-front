@@ -44,6 +44,8 @@ interface AttemptData {
 const TestResultPage: React.FC = () => {
   const { attemptId } = useParams<{ attemptId: string }>();
   const navigate = useNavigate();
+  const recommendationsDraftKey = `test-ai-recommendations-v1-${attemptId || 'unknown'}`;
+  const checkDraftKey = `test-ai-check-v1-${attemptId || 'unknown'}`;
 
   const [attempt, setAttempt] = useState<AttemptData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -54,6 +56,22 @@ const TestResultPage: React.FC = () => {
   const [isLoadingRecommendations, setIsLoadingRecommendations] = useState(false);
   const [recommendationsError, setRecommendationsError] = useState('');
   const [allAttempts, setAllAttempts] = useState<TestAttemptSummary[]>([]);
+
+  const writeRecommendationsDraft = (patch: Record<string, unknown>) => {
+    try {
+      const raw = localStorage.getItem(recommendationsDraftKey);
+      const prev = raw ? JSON.parse(raw) : {};
+      localStorage.setItem(recommendationsDraftKey, JSON.stringify({ ...prev, ...patch, updatedAt: Date.now() }));
+    } catch { /* ignore draft storage errors */ }
+  };
+
+  const writeCheckDraft = (patch: Record<string, unknown>) => {
+    try {
+      const raw = localStorage.getItem(checkDraftKey);
+      const prev = raw ? JSON.parse(raw) : {};
+      localStorage.setItem(checkDraftKey, JSON.stringify({ ...prev, ...patch, updatedAt: Date.now() }));
+    } catch { /* ignore draft storage errors */ }
+  };
 
   useEffect(() => {
     const fetchResult = async () => {
@@ -74,15 +92,111 @@ const TestResultPage: React.FC = () => {
     fetchResult();
   }, [attemptId]);
 
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(recommendationsDraftKey);
+      if (!raw) return;
+      const draft = JSON.parse(raw);
+      if (draft.status === 'done' && typeof draft.recommendations === 'string') {
+        setAiRecommendations(draft.recommendations);
+        setIsLoadingRecommendations(false);
+        setRecommendationsError('');
+      } else if (draft.status === 'running') {
+        setIsLoadingRecommendations(true);
+      } else if (draft.status === 'error') {
+        setIsLoadingRecommendations(false);
+        setRecommendationsError(draft.error || 'Не удалось получить рекомендации. Попробуйте позже.');
+      }
+    } catch { /* ignore invalid draft */ }
+  }, [recommendationsDraftKey]);
+
+  useEffect(() => {
+    if (!isLoadingRecommendations) return;
+    const timer = window.setInterval(() => {
+      try {
+        const raw = localStorage.getItem(recommendationsDraftKey);
+        if (!raw) return;
+        const draft = JSON.parse(raw);
+        if (draft.status === 'done' && typeof draft.recommendations === 'string') {
+          setAiRecommendations(draft.recommendations);
+          setRecommendationsError('');
+          setIsLoadingRecommendations(false);
+        }
+        if (draft.status === 'error') {
+          setRecommendationsError(draft.error || 'Не удалось получить рекомендации. Попробуйте позже.');
+          setIsLoadingRecommendations(false);
+        }
+      } catch { /* ignore invalid draft */ }
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [isLoadingRecommendations, recommendationsDraftKey]);
+
+  const hasPendingAICheck = Boolean(
+    attempt && attempt.test.type !== 'SURVEY' && attempt.answers.some(a => a.isCorrect === null),
+  );
+
+  useEffect(() => {
+    if (!attemptId || !attempt || attempt.test.type === 'SURVEY') return;
+    if (hasPendingAICheck) {
+      writeCheckDraft({
+        status: 'running',
+        attemptId,
+        testId: attempt.testId,
+        pendingAnswers: attempt.answers.filter(a => a.isCorrect === null).length,
+      });
+      return;
+    }
+    writeCheckDraft({
+      status: 'done',
+      attemptId,
+      testId: attempt.testId,
+      score: attempt.score,
+      checkedAt: Date.now(),
+    });
+  }, [attempt, attemptId, hasPendingAICheck]);
+
+  useEffect(() => {
+    if (!attemptId || !hasPendingAICheck) return;
+    const timer = window.setInterval(async () => {
+      try {
+        const response = await testsApi.getAttemptResult(attemptId);
+        setAttempt(response.data);
+      } catch { /* keep current result */ }
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, [attemptId, hasPendingAICheck]);
+
   const loadAIRecommendations = async () => {
     if (!attempt || aiRecommendations) return;
     setIsLoadingRecommendations(true);
     setRecommendationsError('');
+    writeRecommendationsDraft({
+      status: 'running',
+      attemptId: attempt.id,
+      testId: attempt.testId,
+      recommendations: null,
+      error: '',
+    });
     try {
       const response = await testsApi.getAIRecommendations(attempt.id);
-      setAiRecommendations(response.data.recommendations);
+      const recommendations = response.data.recommendations;
+      setAiRecommendations(recommendations);
+      writeRecommendationsDraft({
+        status: 'done',
+        attemptId: attempt.id,
+        testId: attempt.testId,
+        recommendations,
+        error: '',
+      });
     } catch {
-      setRecommendationsError('Не удалось получить рекомендации. Попробуйте позже.');
+      const errorText = 'Не удалось получить рекомендации. Попробуйте позже.';
+      setRecommendationsError(errorText);
+      writeRecommendationsDraft({
+        status: 'error',
+        attemptId: attempt.id,
+        testId: attempt.testId,
+        error: errorText,
+      });
     } finally {
       setIsLoadingRecommendations(false);
     }
@@ -141,7 +255,7 @@ const TestResultPage: React.FC = () => {
   const score = Math.round(attempt.score ?? 0);
   const totalQuestions = attempt.test.questions.length;
   const correctAnswers = attempt.answers.filter(a => a.isCorrect === true).length;
-  const pendingAI = !isSurvey && attempt.answers.some(a => a.isCorrect === null);
+  const pendingAI = hasPendingAICheck;
   const scoreGrade = getScoreGrade(score);
 
   const courseId = attempt.test.lesson?.module?.course?.id;

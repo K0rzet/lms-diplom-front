@@ -37,6 +37,7 @@ type ManageTab = 'content' | 'coauthors' | 'requests' | 'invitations' | 'enroll'
 
 const CourseDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
+  const aiDraftKey = `course-details-ai-draft-v1-${id || 'unknown'}`;
   const { user } = useAuth();
   const navigate = useNavigate();
 
@@ -58,6 +59,8 @@ const CourseDetailsPage: React.FC = () => {
   const [showLessonForm, setShowLessonForm] = useState<string | null>(null);
   const [lessonTitle, setLessonTitle] = useState('');
   const [lessonContent, setLessonContent] = useState('');
+  const [lessonAIBrief, setLessonAIBrief] = useState('');
+  const [lessonAIMode, setLessonAIMode] = useState<'balanced' | 'deep' | 'practice'>('deep');
 
   const [showTestForm, setShowTestForm] = useState<string | null>(null);
   const [testTitle, setTestTitle] = useState('');
@@ -110,6 +113,14 @@ const CourseDetailsPage: React.FC = () => {
   const canManageAssignmentsP = isOwner || isAdmin || (perms?.fullAccess || perms?.canManageAssignments) === true;
   const canEnrollStudentsP = isOwner || isAdmin || (perms?.fullAccess || perms?.canEnrollStudents) === true;
 
+  const writeAiDraft = useCallback((patch: Record<string, unknown>) => {
+    try {
+      const raw = localStorage.getItem(aiDraftKey);
+      const prev = raw ? JSON.parse(raw) : {};
+      localStorage.setItem(aiDraftKey, JSON.stringify({ ...prev, ...patch, updatedAt: Date.now() }));
+    } catch { /* ignore draft storage errors */ }
+  }, [aiDraftKey]);
+
   const fetchCourse = useCallback(async () => {
     if (!id) return;
     try {
@@ -127,6 +138,53 @@ const CourseDetailsPage: React.FC = () => {
   }, [id]);
 
   useEffect(() => { fetchCourse(); }, [fetchCourse]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(aiDraftKey);
+      if (!raw) return;
+      const draft = JSON.parse(raw);
+      setAiStructures(Array.isArray(draft.aiStructures) ? draft.aiStructures : []);
+      setAiStructLoading(Boolean(draft.aiStructLoading));
+      setShowStructPanel(Boolean(draft.showStructPanel));
+      setStructProgress(draft.structProgress || '');
+      setAiLessonTitles(Array.isArray(draft.aiLessonTitles) ? draft.aiLessonTitles : []);
+      setAiLessonTitleLoading(Boolean(draft.aiLessonTitleLoading));
+      setShowLessonTitlePanel(Boolean(draft.showLessonTitlePanel));
+      setLessonContent(draft.lessonContent || '');
+      setLessonTitle(draft.lessonTitle || '');
+      setLessonAIBrief(draft.lessonAIBrief || '');
+      setLessonAIMode(draft.lessonAIMode || 'deep');
+      setAiGenerating(Boolean(draft.aiGenerating));
+      setShowLessonForm(draft.showLessonForm || null);
+    } catch { /* ignore invalid draft */ }
+  }, [aiDraftKey]);
+
+  useEffect(() => {
+    const draft = {
+      aiStructures, aiStructLoading, showStructPanel, structProgress,
+      aiLessonTitles, aiLessonTitleLoading, showLessonTitlePanel,
+      lessonContent, lessonTitle, lessonAIBrief, lessonAIMode, aiGenerating, showLessonForm,
+    };
+    try {
+      const raw = localStorage.getItem(aiDraftKey);
+      const prev = raw ? JSON.parse(raw) : {};
+      const hasCurrentDraft = aiStructLoading || showStructPanel || aiStructures.length > 0
+        || aiLessonTitleLoading || showLessonTitlePanel || aiLessonTitles.length > 0
+        || aiGenerating || Boolean(showLessonForm) || Boolean(lessonContent) || Boolean(lessonTitle) || Boolean(lessonAIBrief);
+      const hasPreviousDraft = prev.aiStructLoading || prev.showStructPanel || prev.aiStructures?.length > 0
+        || prev.aiLessonTitleLoading || prev.showLessonTitlePanel || prev.aiLessonTitles?.length > 0
+        || prev.aiGenerating || prev.showLessonForm || prev.lessonContent || prev.lessonTitle || prev.lessonAIBrief
+        || prev.structureGenerationStatus || prev.lessonGenerationStatus;
+      if (!hasCurrentDraft && !hasPreviousDraft) return;
+      if (!hasCurrentDraft && hasPreviousDraft) return;
+      localStorage.setItem(aiDraftKey, JSON.stringify({ ...prev, ...draft, updatedAt: Date.now() }));
+    } catch { /* ignore draft storage errors */ }
+  }, [
+    aiDraftKey, aiStructures, aiStructLoading, showStructPanel, structProgress,
+    aiLessonTitles, aiLessonTitleLoading, showLessonTitlePanel,
+    lessonContent, lessonTitle, lessonAIBrief, lessonAIMode, aiGenerating, showLessonForm,
+  ]);
 
   const loadRequests = useCallback(async () => {
     if (!id || !canEnrollStudentsP) return;
@@ -224,6 +282,13 @@ const CourseDetailsPage: React.FC = () => {
       const order = (mod?.lessons?.length || 0) + 1;
       await coursesApi.createLesson(moduleId, { title: lessonTitle, content: lessonContent, order });
       setLessonTitle(''); setLessonContent(''); setShowLessonForm(null);
+      writeAiDraft({
+        aiGenerating: false,
+        lessonGenerationStatus: null,
+        lessonTitle: '',
+        lessonContent: '',
+        showLessonForm: null,
+      });
       await fetchCourse();
     } catch { setError('Ошибка создания урока'); } finally { setActionLoading(''); }
   };
@@ -243,10 +308,43 @@ const CourseDetailsPage: React.FC = () => {
   const handleAIGenerateContent = async () => {
     if (!lessonTitle.trim()) return;
     setAiGenerating(true);
+    writeAiDraft({
+      aiGenerating: true,
+      lessonGenerationStatus: 'running',
+      lessonTitle,
+      lessonContent,
+      lessonAIBrief,
+      lessonAIMode,
+      showLessonForm,
+    });
     try {
-      const res = await aiApi.generateLessonContent(lessonTitle);
-      setLessonContent(res.data.content);
-    } catch { setError('Ошибка генерации контента AI'); } finally { setAiGenerating(false); }
+      const currentModule = course?.modules?.find(m => m.id === showLessonForm);
+      const modeText = {
+        balanced: 'Сбалансированный урок: теория, примеры, проверка понимания.',
+        deep: 'Глубокий урок: подробное объяснение, термины, типичные ошибки, расширенные примеры.',
+        practice: 'Практический урок: больше кейсов, заданий, чек-листов и пошаговых действий.',
+      }[lessonAIMode];
+      const description = [
+        modeText,
+        currentModule ? `Текущий модуль: ${currentModule.title}. ${currentModule.description || ''}` : '',
+        lessonAIBrief ? `Особые требования преподавателя: ${lessonAIBrief}` : '',
+      ].filter(Boolean).join('\n');
+      const res = await aiApi.generateLessonContent(lessonTitle, description, { courseId: id });
+      const content = res.data.content || '';
+      setLessonContent(content);
+      writeAiDraft({
+        aiGenerating: false,
+        lessonGenerationStatus: 'done',
+        lessonTitle,
+        lessonContent: content,
+        lessonAIBrief,
+        lessonAIMode,
+        showLessonForm,
+      });
+    } catch {
+      writeAiDraft({ aiGenerating: false, lessonGenerationStatus: 'error', showLessonForm });
+      setError('Ошибка генерации контента AI');
+    } finally { setAiGenerating(false); }
   };
 
   const handleSuggestStructure = async () => {
@@ -254,11 +352,30 @@ const CourseDetailsPage: React.FC = () => {
     setAiStructLoading(true);
     setShowStructPanel(true);
     setAiStructures([]);
+    writeAiDraft({
+      aiStructLoading: true,
+      structureGenerationStatus: 'running',
+      showStructPanel: true,
+      aiStructures: [],
+    });
     try {
-      const res = await aiApi.suggestStructure(course.title, course.description || undefined);
-      setAiStructures(res.data.structures);
+      const res = await aiApi.suggestStructure(course.title, course.description || undefined, course.id);
+      const structures = res.data.structures || [];
+      setAiStructures(structures);
+      writeAiDraft({
+        aiStructLoading: false,
+        structureGenerationStatus: 'done',
+        showStructPanel: true,
+        aiStructures: structures,
+      });
     } catch {
       setAiStructures([]);
+      writeAiDraft({
+        aiStructLoading: false,
+        structureGenerationStatus: 'error',
+        showStructPanel: true,
+        aiStructures: [],
+      });
     }
     setAiStructLoading(false);
   };
@@ -439,6 +556,12 @@ const CourseDetailsPage: React.FC = () => {
   if (!course) return null;
 
   const pendingRequests = requests.filter(r => r.status === 'PENDING');
+  const courseContextStats = {
+    modules: course.modules?.length || 0,
+    lessons: course.modules?.reduce((sum, m) => sum + (m.lessons?.length || 0), 0) || 0,
+    tests: course.modules?.reduce((sum, m) => sum + (m.lessons?.reduce((lessonSum, l) => lessonSum + (l.tests?.length || 0), 0) || 0), 0) || 0,
+    assignments: course.modules?.reduce((sum, m) => sum + (m.assignments?.length || 0), 0) || 0,
+  };
 
   return (
     <div className={styles.container}>
@@ -761,6 +884,21 @@ const CourseDetailsPage: React.FC = () => {
             )}
           </div>
 
+          {canManage && (
+            <div className={styles.aiControlPanel}>
+              <div>
+                <p className={styles.aiControlEyebrow}>AI-контекст курса</p>
+                <h3 className={styles.aiControlTitle}>Нейронка видит весь учебный план перед генерацией</h3>
+              </div>
+              <div className={styles.aiContextStats}>
+                <span>{courseContextStats.modules} модулей</span>
+                <span>{courseContextStats.lessons} уроков</span>
+                <span>{courseContextStats.tests} тестов</span>
+                <span>{courseContextStats.assignments} заданий</span>
+              </div>
+            </div>
+          )}
+
           {showStructPanel && (
             <div className={styles.aiStructPanel}>
               <div className={styles.aiStructPanelHeader}>
@@ -943,8 +1081,31 @@ const CourseDetailsPage: React.FC = () => {
                               </div>
                             )}
                             <div className={styles.aiRow}>
+                              <div className={styles.aiModeGroup} role="radiogroup" aria-label="Режим генерации урока">
+                                {([
+                                  ['deep', 'Глубоко'],
+                                  ['balanced', 'Баланс'],
+                                  ['practice', 'Практика'],
+                                ] as const).map(([mode, label]) => (
+                                  <button
+                                    key={mode}
+                                    type="button"
+                                    onClick={() => setLessonAIMode(mode)}
+                                    className={`${styles.aiModeBtn} ${lessonAIMode === mode ? styles.aiModeBtnActive : ''}`}
+                                  >
+                                    {label}
+                                  </button>
+                                ))}
+                              </div>
+                              <textarea
+                                value={lessonAIBrief}
+                                onChange={e => setLessonAIBrief(e.target.value)}
+                                className={styles.aiBriefInput}
+                                rows={2}
+                                placeholder="Что обязательно учесть AI: аудитория, глубина, практические кейсы, ограничения..."
+                              />
                               <button onClick={handleAIGenerateContent} disabled={!lessonTitle.trim() || aiGenerating} className={styles.aiBtn}>
-                                {aiGenerating ? 'AI генерирует...' : 'Сгенерировать контент AI'}
+                                {aiGenerating ? 'AI генерирует с контекстом курса...' : 'Сгенерировать полный урок AI'}
                               </button>
                             </div>
                             <RichTextEditor content={lessonContent} onChange={setLessonContent} onImageUpload={handleImageUpload} placeholder="Содержание урока..." />

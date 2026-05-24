@@ -18,10 +18,11 @@ interface QuestionForm {
 
 const TestQuestionsPage: React.FC = () => {
   const { testId } = useParams<{ testId: string }>();
+  const aiDraftKey = `test-questions-ai-draft-v1-${testId || 'unknown'}`;
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  const [test, setTest] = useState<{ id: string; title: string; status: string; maxAttempts?: number | null; type?: string; access?: string; lessonId?: string | null } | null>(null);
+  const [test, setTest] = useState<{ id: string; title: string; status: string; maxAttempts?: number | null; type?: string; access?: string; lessonId?: string | null; lessonTitle?: string; courseId?: string; courseTitle?: string } | null>(null);
   const [questions, setQuestions] = useState<QuestionForm[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
@@ -37,6 +38,47 @@ const TestQuestionsPage: React.FC = () => {
   const [aiPrompt, setAiPrompt] = useState('');
   const [isPromptGenerating, setIsPromptGenerating] = useState(false);
 
+  const writeAiDraft = (patch: Record<string, unknown>) => {
+    try {
+      const raw = localStorage.getItem(aiDraftKey);
+      const prev = raw ? JSON.parse(raw) : {};
+      localStorage.setItem(aiDraftKey, JSON.stringify({ ...prev, ...patch, updatedAt: Date.now() }));
+    } catch { /* ignore draft storage errors */ }
+  };
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(aiDraftKey);
+      if (!raw) return;
+      const draft = JSON.parse(raw);
+      if (Array.isArray(draft.questions) && draft.questions.length > 0) {
+        setQuestions(draft.questions);
+      }
+      setAiPrompt(draft.aiPrompt || '');
+      setAiCount(Number.isFinite(draft.aiCount) ? draft.aiCount : 5);
+      setIsGenerating(Boolean(draft.isGenerating));
+      setIsPromptGenerating(Boolean(draft.isPromptGenerating));
+    } catch { /* ignore invalid draft */ }
+  }, [aiDraftKey]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(aiDraftKey);
+      if (!raw) return;
+      const prev = JSON.parse(raw);
+      if (!prev.generationStatus) return;
+      localStorage.setItem(aiDraftKey, JSON.stringify({
+        ...prev,
+        questions,
+        aiPrompt,
+        aiCount,
+        isGenerating,
+        isPromptGenerating,
+        updatedAt: Date.now(),
+      }));
+    } catch { /* ignore draft storage errors */ }
+  }, [aiDraftKey, questions, aiPrompt, aiCount, isGenerating, isPromptGenerating]);
+
   const questionTypeLabels: Record<string, { label: string; icon: string }> = {
     MULTIPLE_CHOICE: { label: 'Множественный выбор', icon: '🔘' },
     TRUE_FALSE: { label: 'Верно/Неверно', icon: '❌' },
@@ -49,21 +91,38 @@ const TestQuestionsPage: React.FC = () => {
       try {
         const response = await testsApi.getById(testId);
         const data = response.data;
-        setTest({ id: data.id, title: data.title, status: data.status, maxAttempts: data.maxAttempts ?? null, type: data.type, access: data.access, lessonId: data.lessonId });
+        setTest({
+          id: data.id,
+          title: data.title,
+          status: data.status,
+          maxAttempts: data.maxAttempts ?? null,
+          type: data.type,
+          access: data.access,
+          lessonId: data.lessonId,
+          lessonTitle: data.lesson?.title,
+          courseId: data.lesson?.module?.course?.id,
+          courseTitle: data.lesson?.module?.course?.title,
+        });
         setMaxAttemptsInput(data.maxAttempts ? String(data.maxAttempts) : '');
         if (data.lessonId) setLessonId(data.lessonId);
-        setQuestions(
-          (data.questions || []).map((q: QuestionForm & { showStats?: boolean }, idx: number) => ({
-            id: q.id,
-            text: q.text,
-            type: q.type,
-            options: q.options || [],
-            correctAnswer: q.correctAnswer || '',
-            explanation: q.explanation || '',
-            showStats: q.showStats ?? false,
-            order: q.order ?? idx + 1,
-          })),
-        );
+        const serverQuestions = (data.questions || []).map((q: QuestionForm & { showStats?: boolean }, idx: number) => ({
+          id: q.id,
+          text: q.text,
+          type: q.type,
+          options: q.options || [],
+          correctAnswer: q.correctAnswer || '',
+          explanation: q.explanation || '',
+          showStats: q.showStats ?? false,
+          order: q.order ?? idx + 1,
+        }));
+        try {
+          const rawDraft = localStorage.getItem(aiDraftKey);
+          const draft = rawDraft ? JSON.parse(rawDraft) : null;
+          const draftQuestions = Array.isArray(draft?.questions) ? draft.questions : [];
+          setQuestions(draftQuestions.length > 0 ? draftQuestions : serverQuestions);
+        } catch {
+          setQuestions(serverQuestions);
+        }
       } catch {
         setError('Тест не найден');
       } finally {
@@ -71,7 +130,7 @@ const TestQuestionsPage: React.FC = () => {
       }
     };
     fetchTest();
-  }, [testId]);
+  }, [aiDraftKey, testId]);
 
   const handleAddQuestion = () => {
     setEditingQuestion({
@@ -123,6 +182,7 @@ const TestQuestionsPage: React.FC = () => {
         }
       }
       const response = await testsApi.getById(testId);
+      localStorage.removeItem(aiDraftKey);
       const data = response.data;
       setQuestions(
         (data.questions || []).map((q: QuestionForm & { showStats?: boolean }, idx: number) => ({
@@ -162,8 +222,17 @@ const TestQuestionsPage: React.FC = () => {
       return;
     }
     setIsGenerating(true);
+    writeAiDraft({
+      isGenerating: true,
+      generationStatus: 'running',
+      questions,
+      aiPrompt,
+      aiCount,
+    });
     try {
-      const res = await testsApi.generateQuestions(lessonId, aiCount);
+      const res = aiPrompt.trim()
+        ? await aiApi.generateQuestionsByPrompt(aiPrompt, aiCount, test?.type === 'SURVEY', { lessonId, testId })
+        : await testsApi.generateQuestions(lessonId, aiCount);
       const generated = (res.data as { questions?: QuestionForm[] }).questions || res.data;
       if (Array.isArray(generated)) {
         const newQs: QuestionForm[] = generated.map((q: QuestionForm, i: number) => ({
@@ -175,9 +244,19 @@ const TestQuestionsPage: React.FC = () => {
           explanation: q.explanation || '',
           order: questions.length + i + 1,
         }));
+        const nextQuestions = [...questions, ...newQs];
         setQuestions(prev => [...prev, ...newQs]);
+        setAiPrompt('');
+        writeAiDraft({
+          isGenerating: false,
+          generationStatus: 'done',
+          questions: nextQuestions,
+          aiPrompt: '',
+          aiCount,
+        });
       }
     } catch (err: any) {
+      writeAiDraft({ isGenerating: false, generationStatus: 'error', questions, aiPrompt, aiCount });
       setError(err?.response?.data?.message || 'Ошибка AI-генерации вопросов. Убедитесь, что Ollama запущена.');
     } finally {
       setIsGenerating(false);
@@ -187,8 +266,15 @@ const TestQuestionsPage: React.FC = () => {
   const handleAIGenerateByPrompt = async () => {
     if (!aiPrompt.trim()) return;
     setIsPromptGenerating(true);
+    writeAiDraft({
+      isPromptGenerating: true,
+      generationStatus: 'running',
+      questions,
+      aiPrompt,
+      aiCount,
+    });
     try {
-      const res = await aiApi.generateQuestionsByPrompt(aiPrompt, aiCount, test?.type === 'SURVEY');
+      const res = await aiApi.generateQuestionsByPrompt(aiPrompt, aiCount, test?.type === 'SURVEY', { testId });
       const generated = res.data.questions || [];
       if (Array.isArray(generated)) {
         const newQs: QuestionForm[] = generated.map((q: QuestionForm, i: number) => ({
@@ -200,10 +286,19 @@ const TestQuestionsPage: React.FC = () => {
           explanation: q.explanation || '',
           order: questions.length + i + 1,
         }));
+        const nextQuestions = [...questions, ...newQs];
         setQuestions(prev => [...prev, ...newQs]);
         setAiPrompt('');
+        writeAiDraft({
+          isPromptGenerating: false,
+          generationStatus: 'done',
+          questions: nextQuestions,
+          aiPrompt: '',
+          aiCount,
+        });
       }
     } catch (err: any) {
+      writeAiDraft({ isPromptGenerating: false, generationStatus: 'error', questions, aiPrompt, aiCount });
       setError(err?.response?.data?.message || 'Ошибка AI-генерации. Убедитесь, что Ollama запущена.');
     } finally {
       setIsPromptGenerating(false);
@@ -226,6 +321,12 @@ const TestQuestionsPage: React.FC = () => {
 
   const isTeacher = user?.role === UserRole.TEACHER;
   const canManage = isTeacher || user?.role === UserRole.ADMIN;
+  const aiContextItems = [
+    test?.courseTitle ? `Курс: ${test.courseTitle}` : '',
+    test?.lessonTitle ? `Урок: ${test.lessonTitle}` : '',
+    `${questions.length} вопросов уже в черновике`,
+  ].filter(Boolean);
+  const countOptions = [3, 5, 10, 15, 20, 30];
 
   if (isLoading) {
     return (
@@ -304,6 +405,37 @@ const TestQuestionsPage: React.FC = () => {
         </div>
       </div>
 
+      <div className={styles.aiStudioPanel}>
+        <div className={styles.aiStudioHeader}>
+          <div>
+            <p className={styles.aiStudioEyebrow}>AI-генерация под контролем</p>
+            <h3 className={styles.aiStudioTitle}>Вопросы создаются с контекстом курса, урока и уже добавленных вопросов</h3>
+          </div>
+          <div className={styles.aiStudioMeta}>
+            {aiContextItems.map((item) => <span key={item}>{item}</span>)}
+          </div>
+        </div>
+        <div className={styles.aiStudioControls}>
+          <textarea
+            value={aiPrompt}
+            onChange={e => setAiPrompt(e.target.value)}
+            className={styles.aiPromptTextarea}
+            rows={3}
+            placeholder={lessonId ? 'Дополнительный фокус генерации: тема, сложность, что проверить, какие ошибки ловить...' : 'Опишите тему, цели проверки и желаемую сложность...'}
+          />
+          <select value={aiCount} onChange={e => setAiCount(Number(e.target.value))} className={styles.aiSelect}>
+            {countOptions.map(count => <option key={count} value={count}>{count} вопросов</option>)}
+          </select>
+          <button
+            onClick={lessonId ? handleAIGenerate : handleAIGenerateByPrompt}
+            disabled={lessonId ? isGenerating : (isPromptGenerating || !aiPrompt.trim())}
+            className={styles.aiGenBtn}
+          >
+            {(isGenerating || isPromptGenerating) ? 'AI собирает вопросы...' : 'Сгенерировать с полным контекстом'}
+          </button>
+        </div>
+      </div>
+
       <div className={styles.content}>
         <div className={styles.questionsList}>
           {questions.length === 0 ? (
@@ -316,9 +448,7 @@ const TestQuestionsPage: React.FC = () => {
                 {lessonId && (
                   <div className={styles.aiGenRow}>
                     <select value={aiCount} onChange={e => setAiCount(Number(e.target.value))} className={styles.aiSelect}>
-                      <option value={3}>3 вопроса</option>
-                      <option value={5}>5 вопросов</option>
-                      <option value={10}>10 вопросов</option>
+                      {countOptions.map(count => <option key={count} value={count}>{count} вопросов</option>)}
                     </select>
                     <button onClick={handleAIGenerate} disabled={isGenerating} className={styles.aiGenBtn}>
                       {isGenerating ? 'AI генерирует...' : 'Сгенерировать AI'}
@@ -332,9 +462,7 @@ const TestQuestionsPage: React.FC = () => {
                       <input type="text" value={aiPrompt} onChange={e => setAiPrompt(e.target.value)}
                         placeholder="Введите тему для генерации..." className={styles.aiPromptInput} />
                       <select value={aiCount} onChange={e => setAiCount(Number(e.target.value))} className={styles.aiSelect}>
-                        <option value={3}>3</option>
-                        <option value={5}>5</option>
-                        <option value={10}>10</option>
+                        {countOptions.map(count => <option key={count} value={count}>{count}</option>)}
                       </select>
                       <button onClick={handleAIGenerateByPrompt} disabled={isPromptGenerating || !aiPrompt.trim()} className={styles.aiGenBtn}>
                         {isPromptGenerating ? 'AI...' : '✨ Генерация'}
@@ -353,9 +481,7 @@ const TestQuestionsPage: React.FC = () => {
                   {lessonId && (
                     <>
                       <select value={aiCount} onChange={e => setAiCount(Number(e.target.value))} className={styles.aiSelect}>
-                        <option value={3}>3</option>
-                        <option value={5}>5</option>
-                        <option value={10}>10</option>
+                        {countOptions.map(count => <option key={count} value={count}>{count}</option>)}
                       </select>
                       <button onClick={handleAIGenerate} disabled={isGenerating} className={styles.aiGenBtn}>
                         {isGenerating ? 'AI...' : 'AI'}
@@ -378,9 +504,7 @@ const TestQuestionsPage: React.FC = () => {
                     <input type="text" value={aiPrompt} onChange={e => setAiPrompt(e.target.value)}
                       placeholder="Тема для AI-генерации вопросов..." className={styles.aiPromptInput} />
                     <select value={aiCount} onChange={e => setAiCount(Number(e.target.value))} className={styles.aiSelect}>
-                      <option value={3}>3</option>
-                      <option value={5}>5</option>
-                      <option value={10}>10</option>
+                      {countOptions.map(count => <option key={count} value={count}>{count}</option>)}
                     </select>
                     <button onClick={handleAIGenerateByPrompt} disabled={isPromptGenerating || !aiPrompt.trim()} className={styles.aiGenBtn}>
                       {isPromptGenerating ? 'AI генерирует...' : '✨ Генерация по теме'}

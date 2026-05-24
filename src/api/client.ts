@@ -192,7 +192,7 @@ export const testsApi = {
 };
 
 export const chatApi = {
-  sendMessage: (message: string, context?: { lessonTitle?: string; courseTitle?: string }) =>
+  sendMessage: (message: string, context?: { lessonTitle?: string; courseTitle?: string; lessonId?: string; courseId?: string }) =>
     apiClient.post<{ userMessage: ChatMessage; aiMessage: ChatMessage }>('/chat/send', { message, ...context }),
   getHistory: (limit?: number) =>
     apiClient.get<ChatMessage[]>(`/chat/history${limit ? `?limit=${limit}` : ''}`),
@@ -303,16 +303,16 @@ export const assignmentsApi = {
 };
 
 export const aiApi = {
-  generateLessonContent: (topic: string, description?: string) =>
-    apiClient.post<{ content: string }>('/courses/lessons/generate-content', { topic, description }),
+  generateLessonContent: (topic: string, description?: string, context?: { courseId?: string; lessonId?: string }) =>
+    apiClient.post<{ content: string }>('/courses/lessons/generate-content', { topic, description, ...context }),
   suggestTitles: (currentTitle?: string, topic?: string) =>
     apiClient.post<{ titles: string[] }>('/ai/suggest-titles', { currentTitle, topic }),
   suggestDescriptions: (title: string, currentDescription?: string) =>
     apiClient.post<{ descriptions: string[] }>('/ai/suggest-descriptions', { title, currentDescription }),
-  suggestStructure: (title: string, description?: string) =>
-    apiClient.post<{ structures: CourseStructureSuggestion[] }>('/ai/suggest-structure', { title, description }),
-  generateQuestionsByPrompt: (topic: string, count?: number, isSurvey?: boolean) =>
-    apiClient.post<{ questions: any[] }>('/ai/generate-questions', { topic, count, isSurvey }),
+  suggestStructure: (title: string, description?: string, courseId?: string) =>
+    apiClient.post<{ structures: CourseStructureSuggestion[] }>('/ai/suggest-structure', { title, description, courseId }),
+  generateQuestionsByPrompt: (topic: string, count?: number, isSurvey?: boolean, context?: { courseId?: string; lessonId?: string; testId?: string }) =>
+    apiClient.post<{ questions: any[] }>('/ai/generate-questions', { topic, count, isSurvey, ...context }),
 };
 
 export interface CourseStructureLesson {

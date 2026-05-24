@@ -562,6 +562,7 @@
 
 .aiRow {
   display: flex;
+  flex-direction: column;
   gap: 0.5rem;
 }
 
@@ -1288,6 +1289,50 @@
   align-items: center;
 }
 
+.aiControlPanel {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  border: 1px solid rgba(99, 102, 241, 0.22);
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(16, 185, 129, 0.07));
+}
+
+.aiControlEyebrow {
+  margin: 0 0 4px;
+  color: var(--color-text-muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.aiControlTitle {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: 0.98rem;
+}
+
+.aiContextStats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.aiContextStats span {
+  padding: 5px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  color: var(--color-text-secondary);
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
 .aiStructBtn {
   padding: 6px 14px;
   border: 1px solid rgba(139, 92, 246, 0.35);
@@ -1474,4 +1519,43 @@
   background: rgba(139, 92, 246, 0.15); color: #a78bfa;
   font-weight: 700; font-size: 0.72rem;
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+
+.aiModeGroup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.aiModeBtn {
+  padding: 6px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+}
+
+.aiModeBtnActive {
+  border-color: rgba(16, 185, 129, 0.55);
+  background: rgba(16, 185, 129, 0.13);
+  color: #86efac;
+}
+
+.aiBriefInput {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-bg-tertiary);
+  color: var(--color-text-primary);
+  font: inherit;
+  resize: vertical;
+  outline: none;
+}
+
+.aiBriefInput:focus {
+  border-color: rgba(16, 185, 129, 0.55);
 }

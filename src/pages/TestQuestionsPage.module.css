@@ -755,6 +755,77 @@
 .aiGenBtn:hover { opacity: 0.9; }
 .aiGenBtn:disabled { opacity: 0.5; cursor: not-allowed; }
 
+.aiStudioPanel {
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  border: 1px solid rgba(99, 102, 241, 0.22);
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(16, 185, 129, 0.07));
+}
+
+.aiStudioHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-start;
+  margin-bottom: 0.9rem;
+}
+
+.aiStudioEyebrow {
+  margin: 0 0 0.25rem;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.aiStudioTitle {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: 1rem;
+}
+
+.aiStudioMeta {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.aiStudioMeta span {
+  padding: 0.32rem 0.55rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--color-text-secondary);
+  font-size: 0.76rem;
+  white-space: nowrap;
+}
+
+.aiStudioControls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 0.65rem;
+  align-items: stretch;
+}
+
+.aiPromptTextarea {
+  min-width: 0;
+  padding: 0.65rem 0.75rem;
+  background: var(--color-bg-tertiary);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  color: var(--color-text-primary);
+  font: inherit;
+  resize: vertical;
+  outline: none;
+}
+
+.aiPromptTextarea:focus {
+  border-color: var(--color-primary);
+}
+
 /* Test settings */
 .settingsCard {
   background: var(--color-bg-card);
@@ -919,4 +990,18 @@
 
 .aiPromptInput:focus {
   border-color: var(--color-primary);
+}
+
+@media (max-width: 760px) {
+  .aiStudioHeader {
+    flex-direction: column;
+  }
+
+  .aiStudioMeta {
+    justify-content: flex-start;
+  }
+
+  .aiStudioControls {
+    grid-template-columns: 1fr;
+  }
 }

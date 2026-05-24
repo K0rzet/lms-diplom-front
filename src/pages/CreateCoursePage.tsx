@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { UserRole, EnrollmentType } from '../types';
@@ -13,6 +13,7 @@ const ENROLLMENT_LABELS: Record<string, { label: string; desc: string }> = {
 };
 
 const CreateCoursePage: React.FC = () => {
+  const AI_DRAFT_KEY = 'create-course-ai-draft-v1';
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [enrollmentType, setEnrollmentType] = useState<EnrollmentType>(EnrollmentType.OPEN);
@@ -38,6 +39,57 @@ const CreateCoursePage: React.FC = () => {
   const [showStructPanel, setShowStructPanel] = useState(false);
   const [selectedStructure, setSelectedStructure] = useState<CourseStructureSuggestion | null>(null);
   const [creationProgress, setCreationProgress] = useState('');
+
+  const writeAiDraft = (patch: Record<string, unknown>) => {
+    try {
+      const raw = localStorage.getItem(AI_DRAFT_KEY);
+      const prev = raw ? JSON.parse(raw) : {};
+      localStorage.setItem(AI_DRAFT_KEY, JSON.stringify({ ...prev, ...patch, updatedAt: Date.now() }));
+    } catch { /* ignore draft storage errors */ }
+  };
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(AI_DRAFT_KEY);
+      if (!raw) return;
+      const draft = JSON.parse(raw);
+      setAiTitles(Array.isArray(draft.aiTitles) ? draft.aiTitles : []);
+      setShowTitleSuggestions(Boolean(draft.showTitleSuggestions));
+      setAiDescriptions(Array.isArray(draft.aiDescriptions) ? draft.aiDescriptions : []);
+      setShowDescSuggestions(Boolean(draft.showDescSuggestions));
+      setAiStructures(Array.isArray(draft.aiStructures) ? draft.aiStructures : []);
+      setShowStructPanel(Boolean(draft.showStructPanel));
+      setSelectedStructure(draft.selectedStructure || null);
+      setAiTitlesLoading(Boolean(draft.aiTitlesLoading));
+      setAiDescLoading(Boolean(draft.aiDescLoading));
+      setAiStructLoading(Boolean(draft.aiStructLoading));
+    } catch { /* ignore invalid draft */ }
+  }, []);
+
+  useEffect(() => {
+    const draft = {
+      aiTitles, showTitleSuggestions, aiDescriptions, showDescSuggestions,
+      aiStructures, showStructPanel, selectedStructure,
+      aiTitlesLoading, aiDescLoading, aiStructLoading,
+    };
+    try {
+      const raw = localStorage.getItem(AI_DRAFT_KEY);
+      const prev = raw ? JSON.parse(raw) : {};
+      const hasCurrentDraft = aiTitlesLoading || aiDescLoading || aiStructLoading
+        || showTitleSuggestions || showDescSuggestions || showStructPanel
+        || aiTitles.length > 0 || aiDescriptions.length > 0 || aiStructures.length > 0 || selectedStructure;
+      const hasPreviousDraft = prev.aiTitlesLoading || prev.aiDescLoading || prev.aiStructLoading
+        || prev.showTitleSuggestions || prev.showDescSuggestions || prev.showStructPanel
+        || prev.aiTitles?.length > 0 || prev.aiDescriptions?.length > 0 || prev.aiStructures?.length > 0 || prev.selectedStructure;
+      if (!hasCurrentDraft && !hasPreviousDraft) return;
+      if (!hasCurrentDraft && hasPreviousDraft) return;
+      localStorage.setItem(AI_DRAFT_KEY, JSON.stringify({ ...prev, ...draft, updatedAt: Date.now() }));
+    } catch { /* ignore draft storage errors */ }
+  }, [
+    aiTitles, showTitleSuggestions, aiDescriptions, showDescSuggestions,
+    aiStructures, showStructPanel, selectedStructure,
+    aiTitlesLoading, aiDescLoading, aiStructLoading,
+  ]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -109,11 +161,15 @@ const CreateCoursePage: React.FC = () => {
     setAiTitlesLoading(true);
     setShowTitleSuggestions(true);
     setAiTitles([]);
+    writeAiDraft({ aiTitlesLoading: true, showTitleSuggestions: true, aiTitles: [] });
     try {
       const res = await aiApi.suggestTitles(title, title);
-      setAiTitles(res.data.titles);
+      const titles = res.data.titles || [];
+      setAiTitles(titles);
+      writeAiDraft({ aiTitlesLoading: false, showTitleSuggestions: true, aiTitles: titles });
     } catch {
       setAiTitles([]);
+      writeAiDraft({ aiTitlesLoading: false, showTitleSuggestions: true, aiTitles: [] });
     }
     setAiTitlesLoading(false);
   };
@@ -122,11 +178,15 @@ const CreateCoursePage: React.FC = () => {
     setAiDescLoading(true);
     setShowDescSuggestions(true);
     setAiDescriptions([]);
+    writeAiDraft({ aiDescLoading: true, showDescSuggestions: true, aiDescriptions: [] });
     try {
       const res = await aiApi.suggestDescriptions(title || 'Новый курс', description || undefined);
-      setAiDescriptions(res.data.descriptions);
+      const descriptions = res.data.descriptions || [];
+      setAiDescriptions(descriptions);
+      writeAiDraft({ aiDescLoading: false, showDescSuggestions: true, aiDescriptions: descriptions });
     } catch {
       setAiDescriptions([]);
+      writeAiDraft({ aiDescLoading: false, showDescSuggestions: true, aiDescriptions: [] });
     }
     setAiDescLoading(false);
   };
@@ -135,11 +195,15 @@ const CreateCoursePage: React.FC = () => {
     setAiStructLoading(true);
     setShowStructPanel(true);
     setAiStructures([]);
+    writeAiDraft({ aiStructLoading: true, showStructPanel: true, aiStructures: [] });
     try {
       const res = await aiApi.suggestStructure(title, description || undefined);
-      setAiStructures(res.data.structures);
+      const structures = res.data.structures || [];
+      setAiStructures(structures);
+      writeAiDraft({ aiStructLoading: false, showStructPanel: true, aiStructures: structures });
     } catch {
       setAiStructures([]);
+      writeAiDraft({ aiStructLoading: false, showStructPanel: true, aiStructures: [] });
     }
     setAiStructLoading(false);
   };
@@ -147,16 +211,19 @@ const CreateCoursePage: React.FC = () => {
   const pickTitle = (t: string) => {
     setTitle(t);
     setShowTitleSuggestions(false);
+    writeAiDraft({ showTitleSuggestions: false });
   };
 
   const pickDescription = (d: string) => {
     setDescription(d);
     setShowDescSuggestions(false);
+    writeAiDraft({ showDescSuggestions: false });
   };
 
   const pickStructure = (s: CourseStructureSuggestion) => {
     setSelectedStructure(s);
     setShowStructPanel(false);
+    writeAiDraft({ selectedStructure: s, showStructPanel: false });
   };
 
   const hasTitle = title.trim().length > 0;

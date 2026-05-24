@@ -65,6 +65,7 @@ const BACKEND_URL = '';
 
 const LessonViewPage: React.FC = () => {
   const { lessonId } = useParams<{ lessonId: string }>();
+  const aiDraftKey = `lesson-content-ai-draft-v1-${lessonId || 'unknown'}`;
   const { user } = useAuth();
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -92,18 +93,39 @@ const LessonViewPage: React.FC = () => {
   const isAdmin = user?.role === UserRole.ADMIN;
   const canManage = isTeacher || isAdmin;
 
+  const writeAiDraft = useCallback((patch: Record<string, unknown>) => {
+    try {
+      const raw = localStorage.getItem(aiDraftKey);
+      const prev = raw ? JSON.parse(raw) : {};
+      localStorage.setItem(aiDraftKey, JSON.stringify({ ...prev, ...patch, updatedAt: Date.now() }));
+    } catch { /* ignore draft storage errors */ }
+  }, [aiDraftKey]);
+
   const fetchLesson = useCallback(async () => {
     if (!lessonId) return;
     try {
       const response = await coursesApi.getLesson(lessonId);
       setLesson(response.data);
-      setEditContent(response.data.content || '');
+      try {
+        const rawDraft = localStorage.getItem(aiDraftKey);
+        const draft = rawDraft ? JSON.parse(rawDraft) : null;
+        const hasActiveDraft = draft?.generationStatus === 'running' || draft?.generationStatus === 'done';
+        if (hasActiveDraft && typeof draft.editContent === 'string') {
+          setEditContent(draft.editContent);
+          setIsEditing(true);
+          setAiGenerating(Boolean(draft.aiGenerating));
+        } else {
+          setEditContent(response.data.content || '');
+        }
+      } catch {
+        setEditContent(response.data.content || '');
+      }
     } catch {
       setError('Не удалось загрузить урок');
     } finally {
       setIsLoading(false);
     }
-  }, [lessonId]);
+  }, [aiDraftKey, lessonId]);
 
   const fetchAttachments = useCallback(async () => {
     if (!lessonId) return;
@@ -132,6 +154,7 @@ const LessonViewPage: React.FC = () => {
     setIsSaving(true);
     try {
       await coursesApi.updateLesson(lessonId, { content: editContent });
+      localStorage.removeItem(aiDraftKey);
       setIsEditing(false);
       await fetchLesson();
     } catch { setError('Ошибка сохранения'); }
@@ -146,10 +169,36 @@ const LessonViewPage: React.FC = () => {
   const handleAIGenerateContent = async () => {
     if (!lesson) return;
     setAiGenerating(true);
+    writeAiDraft({
+      aiGenerating: true,
+      generationStatus: 'running',
+      isEditing: true,
+      editContent,
+      lessonTitle: lesson.title,
+      lessonId: lesson.id,
+      courseId: lesson.courseId,
+    });
     try {
-      const res = await aiApi.generateLessonContent(lesson.title);
-      setEditContent(res.data.content);
-    } catch { setError('Ошибка генерации контента AI'); }
+      const res = await aiApi.generateLessonContent(
+        lesson.title,
+        `Текущий модуль: ${lesson.moduleName}. Обнови материал с учётом места урока в курсе и уже существующих тестов.`,
+        { courseId: lesson.courseId, lessonId: lesson.id },
+      );
+      const content = res.data.content || '';
+      setEditContent(content);
+      writeAiDraft({
+        aiGenerating: false,
+        generationStatus: 'done',
+        isEditing: true,
+        editContent: content,
+        lessonTitle: lesson.title,
+        lessonId: lesson.id,
+        courseId: lesson.courseId,
+      });
+    } catch {
+      writeAiDraft({ aiGenerating: false, generationStatus: 'error', isEditing: true });
+      setError('Ошибка генерации контента AI');
+    }
     finally { setAiGenerating(false); }
   };
 
@@ -439,7 +488,7 @@ const LessonViewPage: React.FC = () => {
           <div className={styles.sidebarCard}>
             <h3 className={styles.sidebarTitle}>AI-Помощник</h3>
             <p className={styles.aiTeaser}>Не понимаете что-то? Спросите AI!</p>
-            <button className={styles.aiChatBtn} onClick={() => window.dispatchEvent(new CustomEvent('openChat', { detail: { lessonTitle: lesson.title, courseTitle: lesson.courseName } }))}>
+            <button className={styles.aiChatBtn} onClick={() => window.dispatchEvent(new CustomEvent('openChat', { detail: { lessonTitle: lesson.title, courseTitle: lesson.courseName, lessonId: lesson.id, courseId: lesson.courseId } }))}>
               Спросить AI по уроку
             </button>
           </div>

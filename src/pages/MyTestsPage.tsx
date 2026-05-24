@@ -25,6 +25,7 @@ const STATUS_LABELS: Record<string, string> = {
 const MyTestsPage: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const aiDraftKey = 'my-tests-ai-create-draft-v1';
   const [tests, setTests] = useState<Test[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
@@ -50,6 +51,14 @@ const MyTestsPage: React.FC = () => {
 
   const isTeacher = user?.role === UserRole.TEACHER || user?.role === UserRole.ADMIN;
 
+  const writeAiDraft = (patch: Record<string, unknown>) => {
+    try {
+      const raw = localStorage.getItem(aiDraftKey);
+      const prev = raw ? JSON.parse(raw) : {};
+      localStorage.setItem(aiDraftKey, JSON.stringify({ ...prev, ...patch, updatedAt: Date.now() }));
+    } catch { /* ignore draft storage errors */ }
+  };
+
   const fetchTests = useCallback(async () => {
     setIsLoading(true);
     try {
@@ -63,6 +72,28 @@ const MyTestsPage: React.FC = () => {
   }, []);
 
   useEffect(() => { fetchTests(); }, [fetchTests]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(aiDraftKey);
+      if (!raw) return;
+      const draft = JSON.parse(raw);
+      if (draft.createForm) setCreateForm(prev => ({ ...prev, ...draft.createForm }));
+      setAiTitleSuggestions(Array.isArray(draft.aiTitleSuggestions) ? draft.aiTitleSuggestions : []);
+      setAiDescSuggestions(Array.isArray(draft.aiDescSuggestions) ? draft.aiDescSuggestions : []);
+      setAiTitleLoading(Boolean(draft.aiTitleLoading));
+      setAiDescLoading(Boolean(draft.aiDescLoading));
+      if (
+        draft.showCreateModal ||
+        draft.aiTitleLoading ||
+        draft.aiDescLoading ||
+        draft.aiTitleSuggestions?.length > 0 ||
+        draft.aiDescSuggestions?.length > 0
+      ) {
+        setShowCreateModal(true);
+      }
+    } catch { /* ignore invalid draft */ }
+  }, [aiDraftKey]);
 
   const handleCreate = async () => {
     if (!createForm.title.trim()) return;
@@ -80,6 +111,7 @@ const MyTestsPage: React.FC = () => {
       setCreateForm({ title: '', description: '', type: TestType.TEST, access: TestAccess.AUTH_LINK, maxAttempts: '', isEmbeddable: false });
       setAiTitleSuggestions([]);
       setAiDescSuggestions([]);
+      localStorage.removeItem(aiDraftKey);
       navigate(`/tests/${res.data.id}/questions`);
     } catch {
       setError('Ошибка при создании');
@@ -104,20 +136,60 @@ const MyTestsPage: React.FC = () => {
   const handleSuggestTitle = async () => {
     if (!createForm.title.trim()) return;
     setAiTitleLoading(true);
+    writeAiDraft({
+      showCreateModal: true,
+      aiTitleLoading: true,
+      aiTitleSuggestions: [],
+      createForm,
+    });
     try {
       const res = await aiApi.suggestTitles(createForm.title);
-      setAiTitleSuggestions(res.data.titles || []);
-    } catch { /* ignore */ }
+      const suggestions = res.data.titles || [];
+      setAiTitleSuggestions(suggestions);
+      writeAiDraft({
+        showCreateModal: true,
+        aiTitleLoading: false,
+        aiTitleSuggestions: suggestions,
+        createForm,
+      });
+    } catch {
+      writeAiDraft({
+        showCreateModal: true,
+        aiTitleLoading: false,
+        aiTitleSuggestions: [],
+        createForm,
+      });
+    }
     setAiTitleLoading(false);
   };
 
   const handleSuggestDesc = async () => {
     if (!createForm.title.trim()) return;
     setAiDescLoading(true);
+    writeAiDraft({
+      showCreateModal: true,
+      aiDescLoading: true,
+      aiDescSuggestions: [],
+      createForm,
+    });
     try {
       const res = await aiApi.suggestDescriptions(createForm.title, createForm.description || undefined);
-      setAiDescSuggestions(res.data.descriptions || []);
-    } catch { /* ignore */ }
+      const suggestions = res.data.descriptions || [];
+      setAiDescSuggestions(suggestions);
+      writeAiDraft({
+        showCreateModal: true,
+        aiDescLoading: false,
+        aiDescSuggestions: suggestions,
+        createForm,
+      });
+    } catch {
+      writeAiDraft({
+        showCreateModal: true,
+        aiDescLoading: false,
+        aiDescSuggestions: [],
+        createForm,
+      });
+    }
     setAiDescLoading(false);
   };
 
