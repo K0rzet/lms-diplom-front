@@ -39,7 +39,7 @@ export function ThemeQueryProvider({ children }: { children: ReactNode }) {
     const params = new URLSearchParams(location.search);
     const queryTheme = params.get(THEME_PARAM);
 
-    if (queryTheme === theme) return;
+    if (!queryTheme || queryTheme === theme) return;
 
     params.set(THEME_PARAM, theme);
     navigate(
