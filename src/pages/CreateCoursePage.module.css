@@ -588,7 +588,10 @@
 .structureVariant {
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 10px;
-  overflow: hidden;
+  overflow-y: auto;
+  max-height: min(62vh, 560px);
+  display: flex;
+  flex-direction: column;
 }
 
 .structureVariantHeader {
@@ -599,6 +602,18 @@
   background: rgba(139, 92, 246, 0.08);
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   flex-wrap: wrap;
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.structureVariant::-webkit-scrollbar {
+  width: 6px;
+}
+
+.structureVariant::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 3px;
 }
 
 .structureVariantLabel {
