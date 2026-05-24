@@ -462,32 +462,34 @@ const CreateCoursePage: React.FC = () => {
                           </button>
                         </div>
 
-                        {struct.modules.map((mod, mi) => (
-                          <div key={mi} className={styles.structureModule}>
-                            <div className={styles.structureModuleHeader}>
-                              <span className={styles.structureModuleNum}>{mi + 1}</span>
-                              <div>
-                                <strong>{mod.title}</strong>
-                                {mod.description && <span className={styles.structureModuleDesc}> – {mod.description}</span>}
+                        <div className={styles.structureVariantBody}>
+                          {struct.modules.map((mod, mi) => (
+                            <div key={mi} className={styles.structureModule}>
+                              <div className={styles.structureModuleHeader}>
+                                <span className={styles.structureModuleNum}>{mi + 1}</span>
+                                <div>
+                                  <strong>{mod.title}</strong>
+                                  {mod.description && <span className={styles.structureModuleDesc}> – {mod.description}</span>}
+                                </div>
+                              </div>
+                              <div className={styles.structureItems}>
+                                {mod.lessons.map((les, li) => (
+                                  <div key={li} className={styles.structureLesson}>
+                                    <span className={styles.structureLessonIcon}>📄</span>
+                                    <span>{les.title}</span>
+                                    {les.testTopic && <span className={styles.structureTestTag}>Тест: {les.testTopic}</span>}
+                                  </div>
+                                ))}
+                                {mod.assignmentTopic && (
+                                  <div className={styles.structureLesson}>
+                                    <span className={styles.structureLessonIcon}>📝</span>
+                                    <span className={styles.structureAssignment}>Задание: {mod.assignmentTopic}</span>
+                                  </div>
+                                )}
                               </div>
                             </div>
-                            <div className={styles.structureItems}>
-                              {mod.lessons.map((les, li) => (
-                                <div key={li} className={styles.structureLesson}>
-                                  <span className={styles.structureLessonIcon}>📄</span>
-                                  <span>{les.title}</span>
-                                  {les.testTopic && <span className={styles.structureTestTag}>Тест: {les.testTopic}</span>}
-                                </div>
-                              ))}
-                              {mod.assignmentTopic && (
-                                <div className={styles.structureLesson}>
-                                  <span className={styles.structureLessonIcon}>📝</span>
-                                  <span className={styles.structureAssignment}>Задание: {mod.assignmentTopic}</span>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        ))}
+                          ))}
+                        </div>
                       </div>
                     ))}
                   </div>

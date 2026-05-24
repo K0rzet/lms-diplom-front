@@ -920,21 +920,23 @@ const CourseDetailsPage: React.FC = () => {
                         </span>
                         <button onClick={() => handleApplyStructure(struct)} className={styles.aiStructPickBtn}>Применить</button>
                       </div>
-                      {struct.modules.map((mod, mi) => (
-                        <div key={mi} className={styles.aiStructModule}>
-                          <div className={styles.aiStructModuleHead}>
-                            <span className={styles.aiStructModuleNum}>{mi + 1}</span>
-                            <strong>{mod.title}</strong>
-                            {mod.description && <span className={styles.aiStructModuleDesc}> – {mod.description}</span>}
+                      <div className={styles.aiStructVariantBody}>
+                        {struct.modules.map((mod, mi) => (
+                          <div key={mi} className={styles.aiStructModule}>
+                            <div className={styles.aiStructModuleHead}>
+                              <span className={styles.aiStructModuleNum}>{mi + 1}</span>
+                              <strong>{mod.title}</strong>
+                              {mod.description && <span className={styles.aiStructModuleDesc}> – {mod.description}</span>}
+                            </div>
+                            <div className={styles.aiStructItems}>
+                              {mod.lessons.map((les, li) => (
+                                <div key={li} className={styles.aiStructLesson}>📄 {les.title}{les.testTopic && <span className={styles.aiStructTestTag}>Тест: {les.testTopic}</span>}</div>
+                              ))}
+                              {mod.assignmentTopic && <div className={styles.aiStructLesson}>📝 <em>{mod.assignmentTopic}</em></div>}
+                            </div>
                           </div>
-                          <div className={styles.aiStructItems}>
-                            {mod.lessons.map((les, li) => (
-                              <div key={li} className={styles.aiStructLesson}>📄 {les.title}{les.testTopic && <span className={styles.aiStructTestTag}>Тест: {les.testTopic}</span>}</div>
-                            ))}
-                            {mod.assignmentTopic && <div className={styles.aiStructLesson}>📝 <em>{mod.assignmentTopic}</em></div>}
-                          </div>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
                     </div>
                   ))}
                 </div>
