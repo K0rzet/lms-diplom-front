@@ -407,3 +407,52 @@
   background: rgba(99, 102, 241, 0.22);
   color: var(--color-text-primary);
 }
+
+:root[data-theme='light'] [class*='activeTab'],
+:root[data-theme='light'] [class*='tabActive'],
+:root[data-theme='light'] [class*='filterActive'],
+:root[data-theme='light'] [class*='typeBtnActive'] {
+  position: relative;
+  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 52%, #db2777 100%) !important;
+  background-size: 150% 150% !important;
+  background-position: 0% 50% !important;
+  border-color: rgba(99, 102, 241, 0.46) !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  box-shadow:
+    0 10px 24px rgba(99, 102, 241, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
+  transform: translateY(0);
+  transition:
+    background-position 220ms ease,
+    box-shadow 220ms ease,
+    filter 220ms ease,
+    transform 180ms ease !important;
+}
+
+:root[data-theme='light'] [class*='activeTab']:hover,
+:root[data-theme='light'] [class*='activeTab']:focus-visible,
+:root[data-theme='light'] [class*='tabActive']:hover,
+:root[data-theme='light'] [class*='tabActive']:focus-visible,
+:root[data-theme='light'] [class*='filterActive']:hover,
+:root[data-theme='light'] [class*='filterActive']:focus-visible,
+:root[data-theme='light'] [class*='typeBtnActive']:hover,
+:root[data-theme='light'] [class*='typeBtnActive']:focus-visible {
+  background-position: 100% 50% !important;
+  box-shadow:
+    0 14px 32px rgba(99, 102, 241, 0.3),
+    0 0 0 3px rgba(99, 102, 241, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+  filter: saturate(1.08) brightness(1.02);
+  transform: translateY(-1px);
+}
+
+:root[data-theme='light'] [class*='activeTab']:active,
+:root[data-theme='light'] [class*='tabActive']:active,
+:root[data-theme='light'] [class*='filterActive']:active,
+:root[data-theme='light'] [class*='typeBtnActive']:active {
+  transform: translateY(0);
+  box-shadow:
+    0 8px 18px rgba(99, 102, 241, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+}
