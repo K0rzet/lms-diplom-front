@@ -257,7 +257,7 @@ const TestQuestionsPage: React.FC = () => {
       }
     } catch (err: any) {
       writeAiDraft({ isGenerating: false, generationStatus: 'error', questions, aiPrompt, aiCount });
-      setError(err?.response?.data?.message || 'Ошибка AI-генерации вопросов. Убедитесь, что Ollama запущена.');
+      setError(err?.response?.data?.message || 'Ошибка AI-генерации вопросов. Проверьте доступность AI Studio API.');
     } finally {
       setIsGenerating(false);
     }
@@ -299,7 +299,7 @@ const TestQuestionsPage: React.FC = () => {
       }
     } catch (err: any) {
       writeAiDraft({ isPromptGenerating: false, generationStatus: 'error', questions, aiPrompt, aiCount });
-      setError(err?.response?.data?.message || 'Ошибка AI-генерации. Убедитесь, что Ollama запущена.');
+      setError(err?.response?.data?.message || 'Ошибка AI-генерации. Проверьте доступность AI Studio API.');
     } finally {
       setIsPromptGenerating(false);
     }

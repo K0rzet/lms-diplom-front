@@ -1,0 +1,275 @@
+:root[data-theme='light'] {
+  --light-surface: rgba(255, 255, 255, 0.92);
+  --light-surface-strong: rgba(255, 255, 255, 0.98);
+  --light-surface-muted: rgba(248, 250, 252, 0.92);
+  --light-surface-accent: rgba(99, 102, 241, 0.08);
+  --light-border: rgba(15, 23, 42, 0.12);
+  --light-border-strong: rgba(99, 102, 241, 0.26);
+  --light-shadow-raised: 0 18px 44px rgba(15, 23, 42, 0.11);
+  --light-text-accent: #5b21b6;
+}
+
+:root[data-theme='light'] [class*='statCard'],
+:root[data-theme='light'] [class*='summaryCard'],
+:root[data-theme='light'] [class*='courseCard'],
+:root[data-theme='light'] [class*='questionCard'],
+:root[data-theme='light'] [class*='resultCard'],
+:root[data-theme='light'] [class*='scenarioCard'],
+:root[data-theme='light'] [class*='integrationCard'],
+:root[data-theme='light'] [class*='stats']:not([class*='Grid']):not([class*='Link']):not([class*='Badge']),
+:root[data-theme='light'] [class*='coursesSection'],
+:root[data-theme='light'] [class*='recentTests'],
+:root[data-theme='light'] [class*='tableWrapper'] {
+  background: var(--gradient-card) !important;
+  border-color: var(--light-border) !important;
+  box-shadow: var(--shadow-md) !important;
+}
+
+:root[data-theme='light'] [class*='statCard']:hover,
+:root[data-theme='light'] [class*='summaryCard']:hover,
+:root[data-theme='light'] [class*='courseCard']:hover,
+:root[data-theme='light'] [class*='questionCard']:hover,
+:root[data-theme='light'] [class*='resultCard']:hover {
+  border-color: var(--light-border-strong) !important;
+  box-shadow: var(--light-shadow-raised) !important;
+}
+
+:root[data-theme='light'] [class*='statCard']::before,
+:root[data-theme='light'] [class*='courseCard']::after {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.14) 0%, rgba(236, 72, 153, 0.1) 100%) !important;
+}
+
+:root[data-theme='light'] [class*='statNumber'],
+:root[data-theme='light'] [class*='statValue'],
+:root[data-theme='light'] [class*='summaryValue'] {
+  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 58%, #db2777 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  color: var(--color-primary-dark) !important;
+}
+
+:root[data-theme='light'] [class*='statLabel'],
+:root[data-theme='light'] [class*='summaryLabel'],
+:root[data-theme='light'] [class*='questionTotal'],
+:root[data-theme='light'] [class*='optionCount'] {
+  color: var(--color-text-secondary) !important;
+}
+
+:root[data-theme='light'] [class*='questionText'],
+:root[data-theme='light'] [class*='optionLabel'],
+:root[data-theme='light'] [class*='testTitle'],
+:root[data-theme='light'] [class*='courseTitle'],
+:root[data-theme='light'] [class*='resultTitle'] {
+  color: var(--color-text-primary) !important;
+}
+
+:root[data-theme='light'] [class*='testItem'],
+:root[data-theme='light'] [class*='assignmentItem'],
+:root[data-theme='light'] [class*='coAuthorItem'],
+:root[data-theme='light'] [class*='permCard'],
+:root[data-theme='light'] [class*='privacyOption'],
+:root[data-theme='light'] [class*='enrollmentOption'],
+:root[data-theme='light'] [class*='assignTypeOption'],
+:root[data-theme='light'] [class*='inlineFormCard'],
+:root[data-theme='light'] [class*='inlineFormSmall'],
+:root[data-theme='light'] [class*='lessonFormCard'],
+:root[data-theme='light'] [class*='module'],
+:root[data-theme='light'] [class*='barTrack'],
+:root[data-theme='light'] [class*='progressBar'] {
+  background: var(--light-surface-muted) !important;
+  border-color: var(--light-border) !important;
+}
+
+:root[data-theme='light'] [class*='testItem']:hover,
+:root[data-theme='light'] [class*='permCard']:hover,
+:root[data-theme='light'] [class*='privacyOption']:hover,
+:root[data-theme='light'] [class*='enrollmentOption']:hover,
+:root[data-theme='light'] [class*='assignTypeOption']:hover {
+  background: var(--light-surface-accent) !important;
+  border-color: var(--light-border-strong) !important;
+}
+
+:root[data-theme='light'] [class*='moduleHeader'],
+:root[data-theme='light'] [class*='cardHeader'],
+:root[data-theme='light'] [class*='tabs'],
+:root[data-theme='light'] [class*='table'] th {
+  background: rgba(248, 250, 252, 0.96) !important;
+  border-color: var(--light-border) !important;
+}
+
+:root[data-theme='light'] [class*='table'] td,
+:root[data-theme='light'] [class*='table'] th,
+:root[data-theme='light'] [class*='lesson'],
+:root[data-theme='light'] [class*='correctBar'],
+:root[data-theme='light'] [class*='courseMeta'] {
+  border-color: rgba(15, 23, 42, 0.1) !important;
+}
+
+:root[data-theme='light'] [class*='table'] tbody tr:hover {
+  background: rgba(99, 102, 241, 0.06) !important;
+}
+
+:root[data-theme='light'] input,
+:root[data-theme='light'] textarea,
+:root[data-theme='light'] select,
+:root[data-theme='light'] [class*='input'],
+:root[data-theme='light'] [class*='textarea'],
+:root[data-theme='light'] [class*='searchInput'],
+:root[data-theme='light'] [class*='filterSelect'],
+:root[data-theme='light'] [class*='roleSelect'] {
+  background: rgba(255, 255, 255, 0.92) !important;
+  border-color: var(--light-border) !important;
+  color: var(--color-text-primary) !important;
+}
+
+:root[data-theme='light'] input::placeholder,
+:root[data-theme='light'] textarea::placeholder {
+  color: var(--color-text-muted) !important;
+}
+
+:root[data-theme='light'] [class*='searchTrigger'],
+:root[data-theme='light'] [class*='toggleBtn'],
+:root[data-theme='light'] [class*='actionBtn']:not([class*='activeTab']),
+:root[data-theme='light'] [class*='backBtn'],
+:root[data-theme='light'] [class*='backLink'],
+:root[data-theme='light'] [class*='closeBtn'],
+:root[data-theme='light'] [class*='keepBtn'],
+:root[data-theme='light'] [class*='cancelBtn'] {
+  background: rgba(255, 255, 255, 0.84) !important;
+  border-color: var(--light-border) !important;
+  color: var(--color-text-secondary) !important;
+}
+
+:root[data-theme='light'] [class*='searchTrigger']:hover,
+:root[data-theme='light'] [class*='toggleBtn']:hover,
+:root[data-theme='light'] [class*='actionBtn']:not([class*='activeTab']):hover,
+:root[data-theme='light'] [class*='backBtn']:hover,
+:root[data-theme='light'] [class*='backLink']:hover,
+:root[data-theme='light'] [class*='closeBtn']:hover,
+:root[data-theme='light'] [class*='keepBtn']:hover,
+:root[data-theme='light'] [class*='cancelBtn']:hover {
+  background: var(--light-surface-accent) !important;
+  border-color: var(--light-border-strong) !important;
+  color: var(--color-text-primary) !important;
+}
+
+:root[data-theme='light'] [class*='modal']:not([class*='Overlay']):not([class*='Header']):not([class*='Body']):not([class*='Footer']):not([class*='Title']):not([class*='Subtitle']):not([class*='Input']):not([class*='Icon']),
+:root[data-theme='light'] [class*='dropdown'],
+:root[data-theme='light'] [class*='popover'] {
+  background: var(--light-surface-strong) !important;
+  border-color: var(--light-border) !important;
+  box-shadow: 0 24px 70px rgba(15, 23, 42, 0.18) !important;
+}
+
+:root[data-theme='light'] [class*='modalOverlay'] {
+  background: rgba(15, 23, 42, 0.28) !important;
+}
+
+:root[data-theme='light'] [class*='modalHeader'],
+:root[data-theme='light'] [class*='modalFooter'],
+:root[data-theme='light'] [class*='resultsHeader'],
+:root[data-theme='light'] [class*='header']:not([class*='Header_']) {
+  border-color: rgba(15, 23, 42, 0.1) !important;
+}
+
+:root[data-theme='light'] [class*='modalInputWrapper'],
+:root[data-theme='light'] [class*='resultItem'],
+:root[data-theme='light'] [class*='item'] {
+  background: rgba(248, 250, 252, 0.82) !important;
+  border-color: rgba(15, 23, 42, 0.08) !important;
+}
+
+:root[data-theme='light'] [class*='resultItem']:hover,
+:root[data-theme='light'] [class*='resultActive'],
+:root[data-theme='light'] [class*='item']:hover {
+  background: rgba(99, 102, 241, 0.08) !important;
+}
+
+:root[data-theme='light'] [class*='aiBtn'],
+:root[data-theme='light'] [class*='aiStructBtn'],
+:root[data-theme='light'] [class*='regenerateBtn'],
+:root[data-theme='light'] [class*='aiStructRegenBtn'] {
+  border-color: rgba(124, 58, 237, 0.32) !important;
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.11) 0%, rgba(79, 70, 229, 0.08) 100%) !important;
+  color: var(--light-text-accent) !important;
+}
+
+:root[data-theme='light'] [class*='suggestionsPanel'],
+:root[data-theme='light'] [class*='aiStructPanel'],
+:root[data-theme='light'] [class*='structurePreview'] {
+  background: var(--light-surface-strong) !important;
+  border-color: rgba(124, 58, 237, 0.22) !important;
+  box-shadow: 0 18px 50px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(124, 58, 237, 0.08) !important;
+}
+
+:root[data-theme='light'] [class*='suggestionsHeader'],
+:root[data-theme='light'] [class*='suggestionsFooter'],
+:root[data-theme='light'] [class*='aiStructPanelHeader'],
+:root[data-theme='light'] [class*='aiStructFooter'],
+:root[data-theme='light'] [class*='structurePreviewHeader'],
+:root[data-theme='light'] [class*='structureVariantHeader'],
+:root[data-theme='light'] [class*='aiStructVariantHead'] {
+  background: rgba(99, 102, 241, 0.08) !important;
+  border-color: rgba(124, 58, 237, 0.16) !important;
+}
+
+:root[data-theme='light'] [class*='suggestionsTitle'],
+:root[data-theme='light'] [class*='suggestionLabel'],
+:root[data-theme='light'] [class*='structurePreviewBadge'],
+:root[data-theme='light'] [class*='structureVariantLabel'],
+:root[data-theme='light'] [class*='structurePickBtn'],
+:root[data-theme='light'] [class*='structureTestTag'],
+:root[data-theme='light'] [class*='aiStructPanelTitle'],
+:root[data-theme='light'] [class*='aiStructVariantLabel'],
+:root[data-theme='light'] [class*='aiStructPickBtn'],
+:root[data-theme='light'] [class*='aiStructTestTag'] {
+  color: var(--light-text-accent) !important;
+}
+
+:root[data-theme='light'] [class*='suggestionItem'],
+:root[data-theme='light'] [class*='structureVariant_'],
+:root[data-theme='light'] [class*='aiStructVariant_'] {
+  background: rgba(255, 255, 255, 0.78) !important;
+  border-color: rgba(15, 23, 42, 0.1) !important;
+}
+
+:root[data-theme='light'] [class*='suggestionItem']:hover {
+  background: rgba(99, 102, 241, 0.08) !important;
+  border-color: rgba(124, 58, 237, 0.24) !important;
+}
+
+:root[data-theme='light'] [class*='structureModule'],
+:root[data-theme='light'] [class*='aiStructModule'] {
+  border-color: rgba(15, 23, 42, 0.08) !important;
+}
+
+:root[data-theme='light'] [class*='structureModuleNum'],
+:root[data-theme='light'] [class*='aiStructModuleNum'],
+:root[data-theme='light'] [class*='suggestionNum'] {
+  background: rgba(124, 58, 237, 0.12) !important;
+  color: var(--light-text-accent) !important;
+}
+
+:root[data-theme='light'] [class*='structureTestTag'],
+:root[data-theme='light'] [class*='aiStructTestTag'],
+:root[data-theme='light'] [class*='resultType'],
+:root[data-theme='light'] [class*='badge']:not([class*='statusBadge']) {
+  background: rgba(99, 102, 241, 0.1) !important;
+  color: var(--color-primary-dark) !important;
+}
+
+:root[data-theme='light'] [class*='scoreText'],
+:root[data-theme='light'] [class*='barFill'],
+:root[data-theme='light'] [class*='progressFill'] {
+  color: white !important;
+}
+
+:root[data-theme='light'] ::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.32);
+}
+
+:root[data-theme='light'] ::selection {
+  background: rgba(99, 102, 241, 0.22);
+  color: var(--color-text-primary);
+}

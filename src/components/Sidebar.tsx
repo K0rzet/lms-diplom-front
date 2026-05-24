@@ -137,7 +137,7 @@ const Sidebar: React.FC = () => {
           </button>
           <Link to="/dashboard" className={styles.mobileLogo}>ФокусУма</Link>
           <div className={styles.mobileRight}>
-            <SearchBar />
+            <SearchBar compact />
             <NotificationsDropdown />
           </div>
         </header>

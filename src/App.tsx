@@ -33,6 +33,7 @@ import EmbedLessonPage from './pages/embed/EmbedLessonPage';
 import EmbedTestPage from './pages/embed/EmbedTestPage';
 import EmbedCatalogPage from './pages/embed/EmbedCatalogPage';
 import './App.css';
+import './styles/lightThemeOverrides.css';
 
 interface LessonContext {
   lessonTitle?: string;
