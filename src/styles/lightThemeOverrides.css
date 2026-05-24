@@ -11,6 +11,7 @@
 
 :root[data-theme='light'] [class*='statCard'],
 :root[data-theme='light'] [class*='summaryCard'],
+:root[data-theme='light'] [class*='_card_'],
 :root[data-theme='light'] [class*='courseCard'],
 :root[data-theme='light'] [class*='questionCard'],
 :root[data-theme='light'] [class*='resultCard'],
@@ -27,6 +28,7 @@
 
 :root[data-theme='light'] [class*='statCard']:hover,
 :root[data-theme='light'] [class*='summaryCard']:hover,
+:root[data-theme='light'] [class*='_card_']:hover,
 :root[data-theme='light'] [class*='courseCard']:hover,
 :root[data-theme='light'] [class*='questionCard']:hover,
 :root[data-theme='light'] [class*='resultCard']:hover {
@@ -91,7 +93,6 @@
 }
 
 :root[data-theme='light'] [class*='moduleHeader'],
-:root[data-theme='light'] [class*='cardHeader'],
 :root[data-theme='light'] [class*='tabs'],
 :root[data-theme='light'] [class*='table'] th {
   background: rgba(248, 250, 252, 0.96) !important;
@@ -263,6 +264,139 @@
 :root[data-theme='light'] [class*='barFill'],
 :root[data-theme='light'] [class*='progressFill'] {
   color: white !important;
+}
+
+:root[data-theme='light'] [class*='scoreText'] {
+  background: rgba(255, 255, 255, 0.78) !important;
+  color: var(--color-text-primary) !important;
+  border-radius: 999px;
+  padding: 0 6px;
+}
+
+:root[data-theme='light'] [class*='cardHeader'] {
+  background: transparent !important;
+}
+
+:root[data-theme='light'] [class*='cardTitle'],
+:root[data-theme='light'] [class*='empty'] h3,
+:root[data-theme='light'] [class*='modalHeader'] h2,
+:root[data-theme='light'] [class*='toggleLabel'] {
+  color: var(--color-text-primary) !important;
+}
+
+:root[data-theme='light'] [class*='filterActive'],
+:root[data-theme='light'] [class*='typeBtnActive'] {
+  background: rgba(79, 70, 229, 0.12) !important;
+  border-color: rgba(79, 70, 229, 0.34) !important;
+  color: var(--color-primary-dark) !important;
+}
+
+:root[data-theme='light'] [class*='lessonLink'],
+:root[data-theme='light'] [class*='scenarioPath'],
+:root[data-theme='light'] [class*='accordionAuthValue'] {
+  background: rgba(79, 70, 229, 0.1) !important;
+  color: var(--color-primary-dark) !important;
+}
+
+:root[data-theme='light'] [class*='breadcrumbLink'],
+:root[data-theme='light'] [class*='addLessonBtn'],
+:root[data-theme='light'] [class*='courseStudents'],
+:root[data-theme='light'] [class*='userRole'] {
+  color: var(--color-primary-dark) !important;
+}
+
+:root[data-theme='light'] [class*='courseStudents'],
+:root[data-theme='light'] [class*='userRole'] {
+  background: rgba(79, 70, 229, 0.1) !important;
+}
+
+:root[data-theme='light'] [class*='suggestionsClose'],
+:root[data-theme='light'] [class*='structureVariantMeta'],
+:root[data-theme='light'] [class*='aiStructVariantMeta'] {
+  color: var(--color-text-secondary) !important;
+}
+
+:root[data-theme='light'] [class*='status_PUBLISHED'],
+:root[data-theme='light'] [class*='testPublished'],
+:root[data-theme='light'] [class*='badgePUBLISHED'],
+:root[data-theme='light'] [class*='methodGet'] {
+  background: rgba(22, 101, 52, 0.11) !important;
+  color: #166534 !important;
+}
+
+:root[data-theme='light'] [class*='status_DRAFT'],
+:root[data-theme='light'] [class*='testDraft'],
+:root[data-theme='light'] [class*='badgeDRAFT'],
+:root[data-theme='light'] [class*='methodPatch'],
+:root[data-theme='light'] [class*='paramType'],
+:root[data-theme='light'] [class*='addAssignmentBtn'] {
+  background: rgba(146, 64, 14, 0.11) !important;
+  color: #92400e !important;
+}
+
+:root[data-theme='light'] [class*='badgeTEST'],
+:root[data-theme='light'] [class*='methodPost'] {
+  background: rgba(30, 64, 175, 0.1) !important;
+  color: #1e40af !important;
+}
+
+:root[data-theme='light'] [class*='badgeSURVEY'] {
+  background: rgba(107, 33, 168, 0.1) !important;
+  color: #6b21a8 !important;
+}
+
+:root[data-theme='light'] [class*='methodDelete'],
+:root[data-theme='light'] [class*='deleteBtn'] {
+  background: rgba(185, 28, 28, 0.09) !important;
+  color: #b91c1c !important;
+}
+
+:root[data-theme='light'] [class*='codeBlock'],
+:root[data-theme='light'] [class*='code'] {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-color: var(--light-border) !important;
+  color: var(--color-text-primary) !important;
+}
+
+:root[data-theme='light'] [class*='codeHeader'] {
+  background: rgba(248, 250, 252, 0.96) !important;
+  border-color: rgba(15, 23, 42, 0.1) !important;
+  color: var(--color-text-secondary) !important;
+}
+
+:root[data-theme='light'] code,
+:root[data-theme='light'] [class*='accordionPath'],
+:root[data-theme='light'] [class*='paramTable'] td code {
+  background: rgba(79, 70, 229, 0.1) !important;
+  color: var(--color-primary-dark) !important;
+}
+
+:root[data-theme='light'] [class*='previewFrame'],
+:root[data-theme='light'] [class*='generatorForm'],
+:root[data-theme='light'] [class*='domainCard'],
+:root[data-theme='light'] [class*='accordionItem'],
+:root[data-theme='light'] [class*='securityItem'],
+:root[data-theme='light'] [class*='scenarioCard'],
+:root[data-theme='light'] [class*='step_'] {
+  background: var(--gradient-card) !important;
+  border-color: var(--light-border) !important;
+}
+
+:root[data-theme='light'] [class*='stepNum'] {
+  background: var(--gradient-primary) !important;
+  color: white !important;
+}
+
+:root[data-theme='light'] [class*='aiSuggestion'] {
+  background: rgba(79, 70, 229, 0.08) !important;
+  border-color: rgba(79, 70, 229, 0.18) !important;
+  color: var(--color-text-primary) !important;
+}
+
+:root[data-theme='light'] select option,
+:root[data-theme='light'] select optgroup {
+  background: #ffffff !important;
+  color: var(--color-text-primary) !important;
 }
 
 :root[data-theme='light'] ::-webkit-scrollbar-thumb {
