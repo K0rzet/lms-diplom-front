@@ -28,7 +28,7 @@ export const PlatformProvider: React.FC<{ children: ReactNode }> = ({ children }
     const isOta = detectOta();
 
     const serverUrl = isTauri
-      ? (import.meta.env.VITE_API_SERVER || 'http://10.0.2.2:3000')
+      ? (import.meta.env.VITE_API_SERVER || 'https://vkr-api.ilyacode.ru')
       : '';
 
     const apiBase = isOta

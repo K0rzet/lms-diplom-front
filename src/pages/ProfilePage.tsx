@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { useThemeQuery } from '../contexts/ThemeQueryContext';
 import { UserRole } from '../types';
 import { analyticsApi, usersApi } from '../api/client';
 import styles from './ProfilePage.module.css';
@@ -34,6 +35,7 @@ interface StudentStats {
 
 const ProfilePage: React.FC = () => {
   const { user } = useAuth();
+  const { themePreference, setThemePreference } = useThemeQuery();
   const [stats, setStats] = useState<StudentStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
@@ -155,6 +157,36 @@ const ProfilePage: React.FC = () => {
         </div>
       </div>
 
+      <div className={styles.settingsSection}>
+        <div>
+          <h2 className={styles.settingsTitle}>Настройки приложения</h2>
+          <p className={styles.settingsHint}>Тема по умолчанию повторяет системную тему Android.</p>
+        </div>
+        <div className={styles.themeControl} role="radiogroup" aria-label="Тема приложения">
+          <button
+            type="button"
+            className={`${styles.themeOption} ${themePreference === 'system' ? styles.themeOptionActive : ''}`}
+            onClick={() => setThemePreference('system')}
+          >
+            Системная
+          </button>
+          <button
+            type="button"
+            className={`${styles.themeOption} ${themePreference === 'light' ? styles.themeOptionActive : ''}`}
+            onClick={() => setThemePreference('light')}
+          >
+            Светлая
+          </button>
+          <button
+            type="button"
+            className={`${styles.themeOption} ${themePreference === 'dark' ? styles.themeOptionActive : ''}`}
+            onClick={() => setThemePreference('dark')}
+          >
+            Темная
+          </button>
+        </div>
+      </div>
+
       {/* Summary Stats */}
       {stats && (
         <div className={styles.summaryGrid}>
@@ -271,4 +303,3 @@ const ProfilePage: React.FC = () => {
 };
 
 export default ProfilePage;
-

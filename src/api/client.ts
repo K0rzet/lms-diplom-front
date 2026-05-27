@@ -6,7 +6,7 @@ import type {
 } from '../types';
 
 const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
-const TAURI_SERVER = import.meta.env.VITE_API_SERVER || 'http://10.0.2.2:3000';
+const TAURI_SERVER = import.meta.env.VITE_API_SERVER || 'https://vkr-api.ilyacode.ru';
 const API_BASE_URL = isTauri ? TAURI_SERVER : '/api';
 
 export const UPLOADS_BASE_URL = isTauri ? TAURI_SERVER : '';

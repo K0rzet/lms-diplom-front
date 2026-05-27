@@ -3,7 +3,13 @@
   "description": "Default capabilities for the main window",
   "windows": ["main"],
   "remote": {
-    "urls": ["http://10.0.2.2:*/*", "http://192.168.*:*/*", "http://localhost:*/*"]
+    "urls": [
+      "https://vkr.ilyacode.ru/*",
+      "https://vkr-api.ilyacode.ru/*",
+      "http://10.0.2.2:*/*",
+      "http://192.168.*:*/*",
+      "http://localhost:*/*"
+    ]
   },
   "permissions": [
     "core:default",

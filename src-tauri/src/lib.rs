@@ -2,8 +2,8 @@ use std::net::TcpStream;
 use std::time::Duration;
 use tauri::Manager;
 
-const OTA_SERVER: &str = "10.0.2.2:3000";
-const OTA_URL: &str = "http://10.0.2.2:3000";
+const OTA_SERVER: &str = "vkr.ilyacode.ru:443";
+const OTA_URL: &str = "https://vkr.ilyacode.ru";
 
 fn is_server_reachable() -> bool {
     OTA_SERVER

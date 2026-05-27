@@ -1,5 +1,5 @@
 {
-  "productName": "ФокусУма",
+  "productName": "ФокусУма Prod",
   "version": "1.0.0",
   "identifier": "com.edumind.lms",
   "build": {
@@ -11,7 +11,7 @@
   "app": {
     "windows": [
       {
-        "title": "ФокусУма",
+        "title": "ФокусУма Prod",
         "width": 420,
         "height": 800,
         "visible": true
