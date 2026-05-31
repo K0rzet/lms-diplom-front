@@ -32,6 +32,30 @@ test.describe('teacher frontend workflows', () => {
     await expect(page.getByRole('link', { name: '+ Создать курс' })).toBeVisible();
   });
 
+  test('shows selected enrollment type in the light theme', async ({ page }) => {
+    await gotoApp(page, '/create-course');
+
+    const openOption = page.locator('input[name="enrollmentType"][value="OPEN"]').locator('xpath=ancestor::label[1]');
+    const requestOption = page.locator('input[name="enrollmentType"][value="BY_REQUEST"]').locator('xpath=ancestor::label[1]');
+
+    await requestOption.click();
+    await expect(page.locator('input[name="enrollmentType"][value="BY_REQUEST"]')).toBeChecked();
+
+    const [activeStyles, inactiveStyles] = await Promise.all([
+      requestOption.evaluate((element) => {
+        const styles = window.getComputedStyle(element);
+        return { background: styles.backgroundImage, borderColor: styles.borderColor };
+      }),
+      openOption.evaluate((element) => {
+        const styles = window.getComputedStyle(element);
+        return { background: styles.backgroundImage, borderColor: styles.borderColor };
+      }),
+    ]);
+
+    expect(activeStyles.background).not.toBe(inactiveStyles.background);
+    expect(activeStyles.borderColor).not.toBe(inactiveStyles.borderColor);
+  });
+
   test('opens course management tabs for content, coauthors, requests and invitations', async ({ page }) => {
     await gotoApp(page, '/courses/course-1');
 

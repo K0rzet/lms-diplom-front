@@ -91,6 +91,15 @@
   border-color: var(--light-border-strong) !important;
 }
 
+:root[data-theme='light'] [class*='enrollmentOptionActive'],
+:root[data-theme='light'] [class*='enrollmentOptionActive']:hover {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.16) 0%, rgba(139, 92, 246, 0.1) 100%) !important;
+  border-color: rgba(99, 102, 241, 0.72) !important;
+  box-shadow:
+    0 0 0 1px rgba(99, 102, 241, 0.22),
+    var(--shadow-sm) !important;
+}
+
 :root[data-theme='light'] [class*='moduleHeader'],
 :root[data-theme='light'] [class*='tabs'],
 :root[data-theme='light'] [class*='table'] th {
