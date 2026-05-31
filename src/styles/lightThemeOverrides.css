@@ -130,6 +130,15 @@
   color: var(--color-text-primary) !important;
 }
 
+:root[data-theme='light'] input[class*='radioInput']:checked {
+  background:
+    radial-gradient(circle at center, var(--color-primary) 0 42%, rgba(255, 255, 255, 0.96) 45% 100%) !important;
+  border-color: var(--color-primary) !important;
+  box-shadow:
+    0 0 0 3px rgba(99, 102, 241, 0.14),
+    var(--shadow-sm) !important;
+}
+
 :root[data-theme='light'] input::placeholder,
 :root[data-theme='light'] textarea::placeholder {
   color: var(--color-text-muted) !important;

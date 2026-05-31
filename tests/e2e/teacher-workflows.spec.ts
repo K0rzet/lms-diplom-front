@@ -39,9 +39,10 @@ test.describe('teacher frontend workflows', () => {
     const requestOption = page.locator('input[name="enrollmentType"][value="BY_REQUEST"]').locator('xpath=ancestor::label[1]');
 
     await requestOption.click();
-    await expect(page.locator('input[name="enrollmentType"][value="BY_REQUEST"]')).toBeChecked();
+    const requestRadio = page.locator('input[name="enrollmentType"][value="BY_REQUEST"]');
+    await expect(requestRadio).toBeChecked();
 
-    const [activeStyles, inactiveStyles] = await Promise.all([
+    const [activeStyles, inactiveStyles, radioStyles] = await Promise.all([
       requestOption.evaluate((element) => {
         const styles = window.getComputedStyle(element);
         return { background: styles.backgroundImage, borderColor: styles.borderColor };
@@ -50,10 +51,16 @@ test.describe('teacher frontend workflows', () => {
         const styles = window.getComputedStyle(element);
         return { background: styles.backgroundImage, borderColor: styles.borderColor };
       }),
+      requestRadio.evaluate((element) => {
+        const styles = window.getComputedStyle(element);
+        return { background: styles.backgroundImage, borderColor: styles.borderColor };
+      }),
     ]);
 
     expect(activeStyles.background).not.toBe(inactiveStyles.background);
     expect(activeStyles.borderColor).not.toBe(inactiveStyles.borderColor);
+    expect(radioStyles.background).toContain('radial-gradient');
+    expect(radioStyles.borderColor).not.toBe(inactiveStyles.borderColor);
   });
 
   test('opens course management tabs for content, coauthors, requests and invitations', async ({ page }) => {
