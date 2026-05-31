@@ -1,44 +1,56 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext';
-import { usePlatform } from '../contexts/PlatformContext';
-import { type RegisterRequest, UserRole } from '../types';
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../contexts/AuthContext";
+import { useCookieConsent } from "../contexts/CookieConsentContext";
+import { usePlatform } from "../contexts/PlatformContext";
+import { type RegisterRequest, UserRole } from "../types";
 import {
   PERSONAL_DATA_CONSENT_VERSION,
   PRIVACY_POLICY_VERSION,
-} from '../config/privacy';
-import styles from './RegisterPage.module.css';
+} from "../config/privacy";
+import { getApiErrorMessage } from "../utils/apiError";
+import styles from "./RegisterPage.module.css";
 
 const RegisterPage: React.FC = () => {
-  const [formData, setFormData] = useState<Omit<RegisterRequest, 'personalDataConsent' | 'personalDataConsentVersion' | 'privacyPolicyVersion'>>({
-    email: '',
-    password: '',
-    firstName: '',
-    lastName: '',
+  const [formData, setFormData] = useState<
+    Omit<
+      RegisterRequest,
+      | "personalDataConsent"
+      | "personalDataConsentVersion"
+      | "privacyPolicyVersion"
+    >
+  >({
+    email: "",
+    password: "",
+    firstName: "",
+    lastName: "",
     role: UserRole.STUDENT,
   });
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [personalDataConsent, setPersonalDataConsent] = useState(false);
-  const [error, setError] = useState<string>('');
+  const [error, setError] = useState<string>("");
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [step, setStep] = useState(1);
 
   const { register } = useAuth();
+  const { openSettings } = useCookieConsent();
   const { isMobileApp } = usePlatform();
   const navigate = useNavigate();
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
+  ) => {
     setFormData({
       ...formData,
       [e.target.name]: e.target.value,
     });
-    setError('');
+    setError("");
   };
 
   const validateStep1 = () => {
     if (!formData.firstName.trim() || !formData.lastName.trim()) {
-      setError('Заполните все поля');
+      setError("Заполните все поля");
       return false;
     }
     return true;
@@ -46,19 +58,19 @@ const RegisterPage: React.FC = () => {
 
   const validateStep2 = () => {
     if (!formData.email.trim()) {
-      setError('Введите email');
+      setError("Введите email");
       return false;
     }
     if (formData.password.length < 6) {
-      setError('Пароль должен содержать минимум 6 символов');
+      setError("Пароль должен содержать минимум 6 символов");
       return false;
     }
     if (formData.password !== confirmPassword) {
-      setError('Пароли не совпадают');
+      setError("Пароли не совпадают");
       return false;
     }
     if (!personalDataConsent) {
-      setError('Подтвердите согласие на обработку персональных данных');
+      setError("Подтвердите согласие на обработку персональных данных");
       return false;
     }
     return true;
@@ -72,10 +84,10 @@ const RegisterPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!validateStep2()) return;
-    
-    setError('');
+
+    setError("");
     setIsLoading(true);
 
     try {
@@ -85,16 +97,20 @@ const RegisterPage: React.FC = () => {
         personalDataConsentVersion: PERSONAL_DATA_CONSENT_VERSION,
         privacyPolicyVersion: PRIVACY_POLICY_VERSION,
       });
-      navigate('/dashboard');
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Ошибка регистрации. Попробуйте снова.');
+      navigate("/dashboard");
+    } catch (err) {
+      setError(
+        getApiErrorMessage(err, "Ошибка регистрации. Попробуйте снова."),
+      );
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className={`${styles.container} ${isMobileApp ? styles.containerMobile : ''}`}>
+    <div
+      className={`${styles.container} ${isMobileApp ? styles.containerMobile : ""}`}
+    >
       {/* Background */}
       <div className={styles.bgGradient}></div>
       <div className={styles.bgPattern}></div>
@@ -108,7 +124,7 @@ const RegisterPage: React.FC = () => {
             <p className={styles.brandSubtitle}>
               Станьте частью образовательного сообщества ФокусУма
             </p>
-            
+
             <div className={styles.stats}>
               <div className={styles.stat}>
                 <span className={styles.statValue}>1000+</span>
@@ -145,18 +161,22 @@ const RegisterPage: React.FC = () => {
           <div className={styles.formHeader}>
             <h2 className={styles.formTitle}>Создать аккаунт</h2>
             <p className={styles.formSubtitle}>
-              {step === 1 ? 'Расскажите о себе' : 'Данные для входа'}
+              {step === 1 ? "Расскажите о себе" : "Данные для входа"}
             </p>
           </div>
 
           {/* Progress Steps */}
           <div className={styles.progressSteps}>
-            <div className={`${styles.progressStep} ${step >= 1 ? styles.active : ''}`}>
+            <div
+              className={`${styles.progressStep} ${step >= 1 ? styles.active : ""}`}
+            >
               <span className={styles.stepNumber}>1</span>
               <span className={styles.stepLabel}>О вас</span>
             </div>
             <div className={styles.progressLine}></div>
-            <div className={`${styles.progressStep} ${step >= 2 ? styles.active : ''}`}>
+            <div
+              className={`${styles.progressStep} ${step >= 2 ? styles.active : ""}`}
+            >
               <span className={styles.stepNumber}>2</span>
               <span className={styles.stepLabel}>Аккаунт</span>
             </div>
@@ -218,8 +238,10 @@ const RegisterPage: React.FC = () => {
                   <div className={styles.roleCards}>
                     <button
                       type="button"
-                      className={`${styles.roleCard} ${formData.role === UserRole.STUDENT ? styles.active : ''}`}
-                      onClick={() => setFormData({ ...formData, role: UserRole.STUDENT })}
+                      className={`${styles.roleCard} ${formData.role === UserRole.STUDENT ? styles.active : ""}`}
+                      onClick={() =>
+                        setFormData({ ...formData, role: UserRole.STUDENT })
+                      }
                     >
                       <span className={styles.roleIcon}>🎓</span>
                       <span className={styles.roleName}>Студент</span>
@@ -227,8 +249,10 @@ const RegisterPage: React.FC = () => {
                     </button>
                     <button
                       type="button"
-                      className={`${styles.roleCard} ${formData.role === UserRole.TEACHER ? styles.active : ''}`}
-                      onClick={() => setFormData({ ...formData, role: UserRole.TEACHER })}
+                      className={`${styles.roleCard} ${formData.role === UserRole.TEACHER ? styles.active : ""}`}
+                      onClick={() =>
+                        setFormData({ ...formData, role: UserRole.TEACHER })
+                      }
                     >
                       <span className={styles.roleIcon}>👨‍🏫</span>
                       <span className={styles.roleName}>Преподаватель</span>
@@ -276,7 +300,7 @@ const RegisterPage: React.FC = () => {
                   <div className={styles.inputWrapper}>
                     <span className={styles.inputIcon}>🔒</span>
                     <input
-                      type={showPassword ? 'text' : 'password'}
+                      type={showPassword ? "text" : "password"}
                       id="password"
                       name="password"
                       value={formData.password}
@@ -291,7 +315,7 @@ const RegisterPage: React.FC = () => {
                       onClick={() => setShowPassword(!showPassword)}
                       className={styles.togglePassword}
                     >
-                      {showPassword ? '🙈' : '👁'}
+                      {showPassword ? "🙈" : "👁"}
                     </button>
                   </div>
                 </div>
@@ -303,12 +327,12 @@ const RegisterPage: React.FC = () => {
                   <div className={styles.inputWrapper}>
                     <span className={styles.inputIcon}>🔐</span>
                     <input
-                      type={showPassword ? 'text' : 'password'}
+                      type={showPassword ? "text" : "password"}
                       id="confirmPassword"
                       value={confirmPassword}
                       onChange={(e) => {
                         setConfirmPassword(e.target.value);
-                        setError('');
+                        setError("");
                       }}
                       className={styles.input}
                       placeholder="Повторите пароль"
@@ -318,21 +342,34 @@ const RegisterPage: React.FC = () => {
                 </div>
 
                 <div className={styles.terms}>
+                  <div className={styles.privacyNotice}>
+                    <strong>Согласие для регистрации</strong>
+                    <span>
+                      Cookie не нужны для входа. Для создания аккаунта
+                      достаточно отметить согласие на обработку персональных
+                      данных ниже.
+                    </span>
+                    <button type="button" onClick={openSettings}>
+                      Настройки cookie
+                    </button>
+                  </div>
                   <label>
                     <input
                       type="checkbox"
+                      required
                       checked={personalDataConsent}
                       onChange={(event) => {
                         setPersonalDataConsent(event.target.checked);
-                        setError('');
+                        setError("");
                       }}
                       aria-required="true"
                     />
                     <span>
-                      Я даю согласие на обработку персональных данных и принимаю{' '}
-                      <Link to="/personal-data-consent">согласие 152-ФЗ</Link>
-                      {' '}и{' '}
-                      <Link to="/privacy">политику обработки персональных данных</Link>
+                      Я даю согласие на обработку персональных данных и принимаю{" "}
+                      <Link to="/personal-data-consent">согласие 152-ФЗ</Link> и{" "}
+                      <Link to="/privacy">
+                        политику обработки персональных данных
+                      </Link>
                     </span>
                   </label>
                 </div>
@@ -356,7 +393,7 @@ const RegisterPage: React.FC = () => {
                         Создание...
                       </>
                     ) : (
-                      'Создать аккаунт'
+                      "Создать аккаунт"
                     )}
                   </button>
                 </div>
@@ -366,7 +403,7 @@ const RegisterPage: React.FC = () => {
 
           <div className={styles.footer}>
             <p>
-              Уже есть аккаунт?{' '}
+              Уже есть аккаунт?{" "}
               <Link to="/login" className={styles.link}>
                 Войти
               </Link>

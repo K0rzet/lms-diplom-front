@@ -1,16 +1,17 @@
-import { useState } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext';
-import { usePlatform } from '../contexts/PlatformContext';
-import type { LoginRequest } from '../types';
-import styles from './LoginPage.module.css';
+import { useState } from "react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import { useAuth } from "../contexts/AuthContext";
+import { usePlatform } from "../contexts/PlatformContext";
+import type { LoginRequest } from "../types";
+import { getApiErrorMessage } from "../utils/apiError";
+import styles from "./LoginPage.module.css";
 
 const LoginPage: React.FC = () => {
   const [formData, setFormData] = useState<LoginRequest>({
-    email: '',
-    password: '',
+    email: "",
+    password: "",
   });
-  const [error, setError] = useState<string>('');
+  const [error, setError] = useState<string>("");
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -19,37 +20,39 @@ const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const from = location.state?.from?.pathname || '/dashboard';
+  const from = location.state?.from?.pathname || "/dashboard";
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({
       ...formData,
       [e.target.name]: e.target.value,
     });
-    setError('');
+    setError("");
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
+    setError("");
     setIsLoading(true);
 
     try {
       await login(formData);
       navigate(from, { replace: true });
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Неверный email или пароль');
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Неверный email или пароль"));
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className={`${styles.container} ${isMobileApp ? styles.containerMobile : ''}`}>
+    <div
+      className={`${styles.container} ${isMobileApp ? styles.containerMobile : ""}`}
+    >
       {/* Background Elements */}
       <div className={styles.bgGradient}></div>
       <div className={styles.bgPattern}></div>
-      
+
       {/* Left Side - Branding (hidden on mobile app) */}
       {!isMobileApp && (
         <div className={styles.brandingSide}>
@@ -59,7 +62,7 @@ const LoginPage: React.FC = () => {
             <p className={styles.brandSubtitle}>
               Интеллектуальная образовательная платформа с AI-поддержкой
             </p>
-            
+
             <div className={styles.features}>
               <div className={styles.feature}>
                 <span className={styles.featureIcon}>🤖</span>
@@ -131,7 +134,7 @@ const LoginPage: React.FC = () => {
               <div className={styles.inputWrapper}>
                 <span className={styles.inputIcon}>🔒</span>
                 <input
-                  type={showPassword ? 'text' : 'password'}
+                  type={showPassword ? "text" : "password"}
                   id="password"
                   name="password"
                   value={formData.password}
@@ -146,14 +149,16 @@ const LoginPage: React.FC = () => {
                   onClick={() => setShowPassword(!showPassword)}
                   className={styles.togglePassword}
                 >
-                  {showPassword ? '🙈' : '👁'}
+                  {showPassword ? "🙈" : "👁"}
                 </button>
               </div>
             </div>
 
             {!isMobileApp && (
               <div className={styles.options}>
-                <Link to="/privacy" className={styles.forgotLink}>Политика обработки данных</Link>
+                <Link to="/privacy" className={styles.forgotLink}>
+                  Политика обработки данных
+                </Link>
               </div>
             )}
 
@@ -168,7 +173,7 @@ const LoginPage: React.FC = () => {
                   Вход...
                 </>
               ) : (
-                'Войти в систему'
+                "Войти в систему"
               )}
             </button>
           </form>
@@ -179,7 +184,7 @@ const LoginPage: React.FC = () => {
 
           <div className={styles.footer}>
             <p>
-              Нет аккаунта?{' '}
+              Нет аккаунта?{" "}
               <Link to="/register" className={styles.link}>
                 Зарегистрироваться
               </Link>
