@@ -17,7 +17,6 @@
 :root[data-theme='light'] [class*='resultCard'],
 :root[data-theme='light'] [class*='scenarioCard'],
 :root[data-theme='light'] [class*='integrationCard'],
-:root[data-theme='light'] [class*='stats']:not([class*='Grid']):not([class*='Link']):not([class*='Badge']),
 :root[data-theme='light'] [class*='coursesSection'],
 :root[data-theme='light'] [class*='recentTests'],
 :root[data-theme='light'] [class*='tableWrapper'] {
@@ -76,7 +75,7 @@
 :root[data-theme='light'] [class*='inlineFormCard'],
 :root[data-theme='light'] [class*='inlineFormSmall'],
 :root[data-theme='light'] [class*='lessonFormCard'],
-:root[data-theme='light'] [class*='module'],
+:root[data-theme='light'] [class*='_module_'],
 :root[data-theme='light'] [class*='barTrack'],
 :root[data-theme='light'] [class*='progressBar'] {
   background: var(--light-surface-muted) !important;
@@ -114,8 +113,6 @@
 :root[data-theme='light'] input,
 :root[data-theme='light'] textarea,
 :root[data-theme='light'] select,
-:root[data-theme='light'] [class*='input'],
-:root[data-theme='light'] [class*='textarea'],
 :root[data-theme='light'] [class*='searchInput'],
 :root[data-theme='light'] [class*='filterSelect'],
 :root[data-theme='light'] [class*='roleSelect'] {
@@ -175,15 +172,13 @@
 }
 
 :root[data-theme='light'] [class*='modalInputWrapper'],
-:root[data-theme='light'] [class*='resultItem'],
-:root[data-theme='light'] [class*='item'] {
+:root[data-theme='light'] [class*='resultItem'] {
   background: rgba(248, 250, 252, 0.82) !important;
   border-color: rgba(15, 23, 42, 0.08) !important;
 }
 
 :root[data-theme='light'] [class*='resultItem']:hover,
-:root[data-theme='light'] [class*='resultActive'],
-:root[data-theme='light'] [class*='item']:hover {
+:root[data-theme='light'] [class*='resultActive'] {
   background: rgba(99, 102, 241, 0.08) !important;
 }
 

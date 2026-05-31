@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { testsApi } from '../api/client';
 import type { TestAttemptSummary } from '../types';
 import { marked } from 'marked';
+import { functionalStorage } from '../utils/privacyStorage';
 import styles from './TestResultPage.module.css';
 
 interface AttemptAnswer {
@@ -59,17 +60,17 @@ const TestResultPage: React.FC = () => {
 
   const writeRecommendationsDraft = (patch: Record<string, unknown>) => {
     try {
-      const raw = localStorage.getItem(recommendationsDraftKey);
+      const raw = functionalStorage.getItem(recommendationsDraftKey);
       const prev = raw ? JSON.parse(raw) : {};
-      localStorage.setItem(recommendationsDraftKey, JSON.stringify({ ...prev, ...patch, updatedAt: Date.now() }));
+      functionalStorage.setItem(recommendationsDraftKey, JSON.stringify({ ...prev, ...patch, updatedAt: Date.now() }));
     } catch { /* ignore draft storage errors */ }
   };
 
   const writeCheckDraft = (patch: Record<string, unknown>) => {
     try {
-      const raw = localStorage.getItem(checkDraftKey);
+      const raw = functionalStorage.getItem(checkDraftKey);
       const prev = raw ? JSON.parse(raw) : {};
-      localStorage.setItem(checkDraftKey, JSON.stringify({ ...prev, ...patch, updatedAt: Date.now() }));
+      functionalStorage.setItem(checkDraftKey, JSON.stringify({ ...prev, ...patch, updatedAt: Date.now() }));
     } catch { /* ignore draft storage errors */ }
   };
 
@@ -94,7 +95,7 @@ const TestResultPage: React.FC = () => {
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(recommendationsDraftKey);
+      const raw = functionalStorage.getItem(recommendationsDraftKey);
       if (!raw) return;
       const draft = JSON.parse(raw);
       if (draft.status === 'done' && typeof draft.recommendations === 'string') {
@@ -114,7 +115,7 @@ const TestResultPage: React.FC = () => {
     if (!isLoadingRecommendations) return;
     const timer = window.setInterval(() => {
       try {
-        const raw = localStorage.getItem(recommendationsDraftKey);
+        const raw = functionalStorage.getItem(recommendationsDraftKey);
         if (!raw) return;
         const draft = JSON.parse(raw);
         if (draft.status === 'done' && typeof draft.recommendations === 'string') {

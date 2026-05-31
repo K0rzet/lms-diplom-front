@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { UserRole, QuestionType } from '../types';
 import { testsApi, aiApi } from '../api/client';
+import { functionalStorage } from '../utils/privacyStorage';
 import styles from './TestQuestionsPage.module.css';
 
 interface QuestionForm {
@@ -40,15 +41,15 @@ const TestQuestionsPage: React.FC = () => {
 
   const writeAiDraft = (patch: Record<string, unknown>) => {
     try {
-      const raw = localStorage.getItem(aiDraftKey);
+      const raw = functionalStorage.getItem(aiDraftKey);
       const prev = raw ? JSON.parse(raw) : {};
-      localStorage.setItem(aiDraftKey, JSON.stringify({ ...prev, ...patch, updatedAt: Date.now() }));
+      functionalStorage.setItem(aiDraftKey, JSON.stringify({ ...prev, ...patch, updatedAt: Date.now() }));
     } catch { /* ignore draft storage errors */ }
   };
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(aiDraftKey);
+      const raw = functionalStorage.getItem(aiDraftKey);
       if (!raw) return;
       const draft = JSON.parse(raw);
       if (Array.isArray(draft.questions) && draft.questions.length > 0) {
@@ -63,11 +64,11 @@ const TestQuestionsPage: React.FC = () => {
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(aiDraftKey);
+      const raw = functionalStorage.getItem(aiDraftKey);
       if (!raw) return;
       const prev = JSON.parse(raw);
       if (!prev.generationStatus) return;
-      localStorage.setItem(aiDraftKey, JSON.stringify({
+      functionalStorage.setItem(aiDraftKey, JSON.stringify({
         ...prev,
         questions,
         aiPrompt,
@@ -116,7 +117,7 @@ const TestQuestionsPage: React.FC = () => {
           order: q.order ?? idx + 1,
         }));
         try {
-          const rawDraft = localStorage.getItem(aiDraftKey);
+          const rawDraft = functionalStorage.getItem(aiDraftKey);
           const draft = rawDraft ? JSON.parse(rawDraft) : null;
           const draftQuestions = Array.isArray(draft?.questions) ? draft.questions : [];
           setQuestions(draftQuestions.length > 0 ? draftQuestions : serverQuestions);
@@ -182,7 +183,7 @@ const TestQuestionsPage: React.FC = () => {
         }
       }
       const response = await testsApi.getById(testId);
-      localStorage.removeItem(aiDraftKey);
+      functionalStorage.removeItem(aiDraftKey);
       const data = response.data;
       setQuestions(
         (data.questions || []).map((q: QuestionForm & { showStats?: boolean }, idx: number) => ({

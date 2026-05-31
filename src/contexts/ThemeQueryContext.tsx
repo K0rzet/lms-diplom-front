@@ -1,5 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import {
+  functionalStorage,
+  hasFunctionalStorageConsent,
+  PRIVACY_PREFERENCES_CHANGED_EVENT,
+} from '../utils/privacyStorage';
 
 type Theme = 'light' | 'dark';
 type ThemePreference = 'system' | Theme;
@@ -32,7 +37,7 @@ const getSystemTheme = (): Theme => {
 
 const getStoredThemePreference = (): ThemePreference => {
   if (typeof window === 'undefined') return DEFAULT_THEME_PREFERENCE;
-  const storedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
+  const storedTheme = functionalStorage.getItem(THEME_STORAGE_KEY);
   return isThemePreference(storedTheme) ? storedTheme : DEFAULT_THEME_PREFERENCE;
 };
 
@@ -53,7 +58,7 @@ export function ThemeQueryProvider({ children }: { children: ReactNode }) {
 
   const setThemePreference = (preference: ThemePreference) => {
     setThemePreferenceState(preference);
-    window.localStorage.setItem(THEME_STORAGE_KEY, preference);
+    functionalStorage.setItem(THEME_STORAGE_KEY, preference);
 
     const params = new URLSearchParams(location.search);
     params.delete(THEME_PARAM);
@@ -79,7 +84,7 @@ export function ThemeQueryProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    window.localStorage.removeItem(LEGACY_THEME_STORAGE_KEY);
+    functionalStorage.removeItem(LEGACY_THEME_STORAGE_KEY);
   }, [theme]);
 
   useEffect(() => {
@@ -89,8 +94,19 @@ export function ThemeQueryProvider({ children }: { children: ReactNode }) {
     if (!isThemePreference(queryTheme)) return;
 
     setThemePreferenceState(queryTheme);
-    window.localStorage.setItem(THEME_STORAGE_KEY, queryTheme);
+    functionalStorage.setItem(THEME_STORAGE_KEY, queryTheme);
   }, [location.search]);
+
+  useEffect(() => {
+    const handlePrivacyChange = () => {
+      if (hasFunctionalStorageConsent()) {
+        window.localStorage.setItem(THEME_STORAGE_KEY, themePreference);
+      }
+    };
+
+    window.addEventListener(PRIVACY_PREFERENCES_CHANGED_EVENT, handlePrivacyChange);
+    return () => window.removeEventListener(PRIVACY_PREFERENCES_CHANGED_EVENT, handlePrivacyChange);
+  }, [themePreference]);
 
   useEffect(() => {
     const handleClick = (event: MouseEvent) => {

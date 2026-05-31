@@ -284,4 +284,7 @@ export interface RegisterRequest {
   firstName: string;
   lastName: string;
   role?: UserRole;
+  personalDataConsent: true;
+  personalDataConsentVersion: string;
+  privacyPolicyVersion: string;
 }

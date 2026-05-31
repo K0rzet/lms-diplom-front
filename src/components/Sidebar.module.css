@@ -288,7 +288,8 @@
   color: var(--color-text-muted);
 }
 
-.logoutBtn {
+.logoutBtn,
+.privacyBtn {
   display: flex;
   align-items: center;
   gap: 0.65rem;
@@ -306,7 +307,8 @@
   white-space: nowrap;
 }
 
-:global(:root[data-theme='light']) .logoutBtn {
+:global(:root[data-theme='light']) .logoutBtn,
+:global(:root[data-theme='light']) .privacyBtn {
   border-color: rgba(15, 23, 42, 0.1);
 }
 
@@ -314,6 +316,12 @@
   background: rgba(239, 68, 68, 0.1);
   border-color: rgba(239, 68, 68, 0.3);
   color: #f87171;
+}
+
+.privacyBtn:hover {
+  background: rgba(99, 102, 241, 0.12);
+  border-color: rgba(99, 102, 241, 0.32);
+  color: #a5b4fc;
 }
 
 .logoutIcon {
@@ -517,17 +525,32 @@
   border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 
-.mobileLogout {
+.mobileLogout,
+.mobilePrivacy {
   width: 100%;
   padding: 0.75rem;
   border-radius: 10px;
-  border: 1px solid rgba(239, 68, 68, 0.25);
-  background: rgba(239, 68, 68, 0.08);
-  color: #f87171;
   font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
+}
+
+.mobilePrivacy {
+  margin-bottom: 0.65rem;
+  border: 1px solid rgba(99, 102, 241, 0.28);
+  background: rgba(99, 102, 241, 0.1);
+  color: #c7d2fe;
+}
+
+.mobileLogout {
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  background: rgba(239, 68, 68, 0.08);
+  color: #f87171;
+}
+
+.mobilePrivacy:hover {
+  background: rgba(99, 102, 241, 0.18);
 }
 
 .mobileLogout:hover {

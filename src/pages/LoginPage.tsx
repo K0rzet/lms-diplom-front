@@ -153,11 +153,7 @@ const LoginPage: React.FC = () => {
 
             {!isMobileApp && (
               <div className={styles.options}>
-                <label className={styles.remember}>
-                  <input type="checkbox" />
-                  <span>Запомнить меня</span>
-                </label>
-                <a href="#" className={styles.forgotLink}>Забыли пароль?</a>
+                <Link to="/privacy" className={styles.forgotLink}>Политика обработки данных</Link>
               </div>
             )}
 

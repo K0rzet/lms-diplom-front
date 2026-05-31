@@ -3,13 +3,17 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { PlatformProvider, usePlatform } from './contexts/PlatformContext';
 import { ThemeQueryProvider } from './contexts/ThemeQueryContext';
+import { CookieConsentProvider } from './contexts/CookieConsentContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import GuestRoute from './components/GuestRoute';
 import Sidebar from './components/Sidebar';
 import MobileTabBar from './components/MobileTabBar';
 import ChatWidget from './components/ChatWidget';
+import CookieConsentBanner from './components/CookieConsentBanner';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
+import PrivacyPage from './pages/PrivacyPage';
+import PersonalDataConsentPage from './pages/PersonalDataConsentPage';
 import DashboardPage from './pages/DashboardPage';
 import CoursesPage from './pages/CoursesPage';
 import CreateCoursePage from './pages/CreateCoursePage';
@@ -104,6 +108,8 @@ function AppShell() {
             <Routes>
               <Route path="/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
               <Route path="/register" element={<GuestRoute><RegisterPage /></GuestRoute>} />
+              <Route path="/privacy" element={<PrivacyPage />} />
+              <Route path="/personal-data-consent" element={<PersonalDataConsentPage />} />
               <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
               <Route path="/courses" element={<ProtectedRoute><CoursesPage /></ProtectedRoute>} />
               <Route path="/courses/:id" element={<ProtectedRoute><CourseDetailsPage /></ProtectedRoute>} />
@@ -138,6 +144,7 @@ function AppShell() {
               onClearContext={() => setChatContext(null)}
             />
           )}
+          <CookieConsentBanner />
         </div>
       } />
     </Routes>
@@ -149,11 +156,13 @@ function App() {
     <PlatformProvider>
       <AuthProvider>
         <Router>
-          <ThemeQueryProvider>
-            <div className="app-viewport">
-              <AppShell />
-            </div>
-          </ThemeQueryProvider>
+          <CookieConsentProvider>
+            <ThemeQueryProvider>
+              <div className="app-viewport">
+                <AppShell />
+              </div>
+            </ThemeQueryProvider>
+          </CookieConsentProvider>
         </Router>
       </AuthProvider>
     </PlatformProvider>

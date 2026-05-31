@@ -4,6 +4,7 @@ import type {
   Assignment, AssignmentSubmission, TestAttemptSummary,
   CourseCoAuthor, EnrollmentRequest, CourseInvitation, Group, GroupMember,
 } from '../types';
+import { authStorage } from '../utils/privacyStorage';
 
 const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 const TAURI_SERVER = import.meta.env.VITE_API_SERVER || 'https://vkr-api.ilyacode.ru';
@@ -18,7 +19,7 @@ const apiClient = axios.create({
 
 apiClient.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('access_token');
+    const token = authStorage.getToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -34,8 +35,7 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      localStorage.removeItem('access_token');
-      localStorage.removeItem('user');
+      authStorage.clear();
       window.location.href = '/login';
     }
     return Promise.reject(error);

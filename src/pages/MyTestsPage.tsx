@@ -4,6 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { UserRole, TestType, TestAccess } from '../types';
 import type { Test } from '../types';
 import { testsApi, aiApi } from '../api/client';
+import { functionalStorage } from '../utils/privacyStorage';
 import styles from './MyTestsPage.module.css';
 
 const TYPE_LABELS: Record<string, string> = {
@@ -53,9 +54,9 @@ const MyTestsPage: React.FC = () => {
 
   const writeAiDraft = (patch: Record<string, unknown>) => {
     try {
-      const raw = localStorage.getItem(aiDraftKey);
+      const raw = functionalStorage.getItem(aiDraftKey);
       const prev = raw ? JSON.parse(raw) : {};
-      localStorage.setItem(aiDraftKey, JSON.stringify({ ...prev, ...patch, updatedAt: Date.now() }));
+      functionalStorage.setItem(aiDraftKey, JSON.stringify({ ...prev, ...patch, updatedAt: Date.now() }));
     } catch { /* ignore draft storage errors */ }
   };
 
@@ -75,7 +76,7 @@ const MyTestsPage: React.FC = () => {
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(aiDraftKey);
+      const raw = functionalStorage.getItem(aiDraftKey);
       if (!raw) return;
       const draft = JSON.parse(raw);
       if (draft.createForm) setCreateForm(prev => ({ ...prev, ...draft.createForm }));
@@ -111,7 +112,7 @@ const MyTestsPage: React.FC = () => {
       setCreateForm({ title: '', description: '', type: TestType.TEST, access: TestAccess.AUTH_LINK, maxAttempts: '', isEmbeddable: false });
       setAiTitleSuggestions([]);
       setAiDescSuggestions([]);
-      localStorage.removeItem(aiDraftKey);
+      functionalStorage.removeItem(aiDraftKey);
       navigate(`/tests/${res.data.id}/questions`);
     } catch {
       setError('Ошибка при создании');

@@ -4,6 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { UserRole } from '../types';
 import { coursesApi, uploadsApi, aiApi } from '../api/client';
 import RichTextEditor from '../components/RichTextEditor';
+import { functionalStorage } from '../utils/privacyStorage';
 import styles from './LessonViewPage.module.css';
 
 interface Attachment {
@@ -95,9 +96,9 @@ const LessonViewPage: React.FC = () => {
 
   const writeAiDraft = useCallback((patch: Record<string, unknown>) => {
     try {
-      const raw = localStorage.getItem(aiDraftKey);
+      const raw = functionalStorage.getItem(aiDraftKey);
       const prev = raw ? JSON.parse(raw) : {};
-      localStorage.setItem(aiDraftKey, JSON.stringify({ ...prev, ...patch, updatedAt: Date.now() }));
+      functionalStorage.setItem(aiDraftKey, JSON.stringify({ ...prev, ...patch, updatedAt: Date.now() }));
     } catch { /* ignore draft storage errors */ }
   }, [aiDraftKey]);
 
@@ -107,7 +108,7 @@ const LessonViewPage: React.FC = () => {
       const response = await coursesApi.getLesson(lessonId);
       setLesson(response.data);
       try {
-        const rawDraft = localStorage.getItem(aiDraftKey);
+        const rawDraft = functionalStorage.getItem(aiDraftKey);
         const draft = rawDraft ? JSON.parse(rawDraft) : null;
         const hasActiveDraft = draft?.generationStatus === 'running' || draft?.generationStatus === 'done';
         if (hasActiveDraft && typeof draft.editContent === 'string') {
@@ -154,7 +155,7 @@ const LessonViewPage: React.FC = () => {
     setIsSaving(true);
     try {
       await coursesApi.updateLesson(lessonId, { content: editContent });
-      localStorage.removeItem(aiDraftKey);
+      functionalStorage.removeItem(aiDraftKey);
       setIsEditing(false);
       await fetchLesson();
     } catch { setError('Ошибка сохранения'); }

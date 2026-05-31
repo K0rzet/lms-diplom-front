@@ -8,6 +8,7 @@ import {
 import { coursesApi, testsApi, uploadsApi, aiApi, assignmentsApi, groupsApi } from '../api/client';
 import type { CourseStructureSuggestion } from '../api/client';
 import RichTextEditor from '../components/RichTextEditor';
+import { functionalStorage } from '../utils/privacyStorage';
 import styles from './CourseDetailsPage.module.css';
 
 const STATUS_LABELS: Record<string, string> = {
@@ -115,9 +116,9 @@ const CourseDetailsPage: React.FC = () => {
 
   const writeAiDraft = useCallback((patch: Record<string, unknown>) => {
     try {
-      const raw = localStorage.getItem(aiDraftKey);
+      const raw = functionalStorage.getItem(aiDraftKey);
       const prev = raw ? JSON.parse(raw) : {};
-      localStorage.setItem(aiDraftKey, JSON.stringify({ ...prev, ...patch, updatedAt: Date.now() }));
+      functionalStorage.setItem(aiDraftKey, JSON.stringify({ ...prev, ...patch, updatedAt: Date.now() }));
     } catch { /* ignore draft storage errors */ }
   }, [aiDraftKey]);
 
@@ -141,7 +142,7 @@ const CourseDetailsPage: React.FC = () => {
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(aiDraftKey);
+      const raw = functionalStorage.getItem(aiDraftKey);
       if (!raw) return;
       const draft = JSON.parse(raw);
       setAiStructures(Array.isArray(draft.aiStructures) ? draft.aiStructures : []);
@@ -167,7 +168,7 @@ const CourseDetailsPage: React.FC = () => {
       lessonContent, lessonTitle, lessonAIBrief, lessonAIMode, aiGenerating, showLessonForm,
     };
     try {
-      const raw = localStorage.getItem(aiDraftKey);
+      const raw = functionalStorage.getItem(aiDraftKey);
       const prev = raw ? JSON.parse(raw) : {};
       const hasCurrentDraft = aiStructLoading || showStructPanel || aiStructures.length > 0
         || aiLessonTitleLoading || showLessonTitlePanel || aiLessonTitles.length > 0
@@ -178,7 +179,7 @@ const CourseDetailsPage: React.FC = () => {
         || prev.structureGenerationStatus || prev.lessonGenerationStatus;
       if (!hasCurrentDraft && !hasPreviousDraft) return;
       if (!hasCurrentDraft && hasPreviousDraft) return;
-      localStorage.setItem(aiDraftKey, JSON.stringify({ ...prev, ...draft, updatedAt: Date.now() }));
+      functionalStorage.setItem(aiDraftKey, JSON.stringify({ ...prev, ...draft, updatedAt: Date.now() }));
     } catch { /* ignore draft storage errors */ }
   }, [
     aiDraftKey, aiStructures, aiStructLoading, showStructPanel, structProgress,

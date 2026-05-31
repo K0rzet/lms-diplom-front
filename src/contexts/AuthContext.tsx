@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
 import type { User, LoginRequest, RegisterRequest } from '../types';
 import { authApi } from '../api/client';
+import { authStorage } from '../utils/privacyStorage';
 
 interface AuthContextType {
   user: User | null;
@@ -31,16 +32,15 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   useEffect(() => {
     const initAuth = async () => {
-      const token = localStorage.getItem('access_token');
-      const savedUser = localStorage.getItem('user');
+      const token = authStorage.getToken();
+      const savedUser = authStorage.getUser();
       
       if (token && savedUser) {
         try {
           const response = await authApi.getProfile();
           setUser(response.data);
         } catch (error) {
-          localStorage.removeItem('access_token');
-          localStorage.removeItem('user');
+          authStorage.clear();
         }
       }
       setIsLoading(false);
@@ -54,8 +54,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       const response = await authApi.login(data);
       const { access_token, user: userData } = response.data;
       
-      localStorage.setItem('access_token', access_token);
-      localStorage.setItem('user', JSON.stringify(userData));
+      authStorage.set(access_token, JSON.stringify(userData));
       setUser(userData);
     } catch (error) {
       throw error;
@@ -67,8 +66,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       const response = await authApi.register(data);
       const { access_token, user: userData } = response.data;
       
-      localStorage.setItem('access_token', access_token);
-      localStorage.setItem('user', JSON.stringify(userData));
+      authStorage.set(access_token, JSON.stringify(userData));
       setUser(userData);
     } catch (error) {
       throw error;
@@ -76,8 +74,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   };
 
   const logout = () => {
-    localStorage.removeItem('access_token');
-    localStorage.removeItem('user');
+    authStorage.clear();
     setUser(null);
   };
 

@@ -1,6 +1,7 @@
 # Logs
 logs
 *.log
+.DS_Store
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
@@ -159,3 +160,7 @@ src-tauri/gen/apple/**/DerivedData/
 *.apk
 *.aab
 *.ipa
+
+# Playwright artifacts
+playwright-report/
+test-results/

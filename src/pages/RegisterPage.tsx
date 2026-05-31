@@ -3,10 +3,14 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { usePlatform } from '../contexts/PlatformContext';
 import { type RegisterRequest, UserRole } from '../types';
+import {
+  PERSONAL_DATA_CONSENT_VERSION,
+  PRIVACY_POLICY_VERSION,
+} from '../config/privacy';
 import styles from './RegisterPage.module.css';
 
 const RegisterPage: React.FC = () => {
-  const [formData, setFormData] = useState<RegisterRequest>({
+  const [formData, setFormData] = useState<Omit<RegisterRequest, 'personalDataConsent' | 'personalDataConsentVersion' | 'privacyPolicyVersion'>>({
     email: '',
     password: '',
     firstName: '',
@@ -14,6 +18,7 @@ const RegisterPage: React.FC = () => {
     role: UserRole.STUDENT,
   });
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [personalDataConsent, setPersonalDataConsent] = useState(false);
   const [error, setError] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -52,6 +57,10 @@ const RegisterPage: React.FC = () => {
       setError('Пароли не совпадают');
       return false;
     }
+    if (!personalDataConsent) {
+      setError('Подтвердите согласие на обработку персональных данных');
+      return false;
+    }
     return true;
   };
 
@@ -70,7 +79,12 @@ const RegisterPage: React.FC = () => {
     setIsLoading(true);
 
     try {
-      await register(formData);
+      await register({
+        ...formData,
+        personalDataConsent: true,
+        personalDataConsentVersion: PERSONAL_DATA_CONSENT_VERSION,
+        privacyPolicyVersion: PRIVACY_POLICY_VERSION,
+      });
       navigate('/dashboard');
     } catch (err: any) {
       setError(err.response?.data?.message || 'Ошибка регистрации. Попробуйте снова.');
@@ -303,17 +317,25 @@ const RegisterPage: React.FC = () => {
                   </div>
                 </div>
 
-                {!isMobileApp && (
-                  <div className={styles.terms}>
-                    <label>
-                      <input type="checkbox" required />
-                      <span>
-                        Я принимаю <a href="#">условия использования</a> и{' '}
-                        <a href="#">политику конфиденциальности</a>
-                      </span>
-                    </label>
-                  </div>
-                )}
+                <div className={styles.terms}>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={personalDataConsent}
+                      onChange={(event) => {
+                        setPersonalDataConsent(event.target.checked);
+                        setError('');
+                      }}
+                      aria-required="true"
+                    />
+                    <span>
+                      Я даю согласие на обработку персональных данных и принимаю{' '}
+                      <Link to="/personal-data-consent">согласие 152-ФЗ</Link>
+                      {' '}и{' '}
+                      <Link to="/privacy">политику обработки персональных данных</Link>
+                    </span>
+                  </label>
+                </div>
 
                 <div className={styles.buttonRow}>
                   <button

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
+import { useCookieConsent } from '../contexts/CookieConsentContext';
 import { UserRole } from '../types';
 import SearchBar from './SearchBar';
 import NotificationsDropdown from './NotificationsDropdown';
@@ -51,6 +52,7 @@ const mobilePanelVariants = {
 
 const Sidebar: React.FC = () => {
   const { user, logout, isAuthenticated } = useAuth();
+  const { openSettings } = useCookieConsent();
   const navigate = useNavigate();
   const location = useLocation();
   const [expanded, setExpanded] = useState(true);
@@ -197,6 +199,9 @@ const Sidebar: React.FC = () => {
                 </div>
 
                 <div className={styles.mobilePanelFooter}>
+                  <button type="button" onClick={openSettings} className={styles.mobilePrivacy}>
+                    Конфиденциальность
+                  </button>
                   <button onClick={handleLogout} className={styles.mobileLogout}>
                     Выйти
                   </button>
@@ -293,6 +298,22 @@ const Sidebar: React.FC = () => {
               )}
             </AnimatePresence>
           </Link>
+
+          <button type="button" onClick={openSettings} className={styles.privacyBtn} title="Настройки конфиденциальности">
+            <span className={styles.logoutIcon}>◎</span>
+            <AnimatePresence>
+              {expanded && (
+                <motion.span
+                  variants={labelVariants}
+                  initial="hide"
+                  animate="show"
+                  exit="hide"
+                >
+                  Приватность
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </button>
 
           <button onClick={handleLogout} className={styles.logoutBtn} title="Выйти">
             <span className={styles.logoutIcon}>→</span>
