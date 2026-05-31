@@ -18,6 +18,10 @@
   color: var(--color-text-muted);
 }
 
+.breadcrumbItem {
+  display: contents;
+}
+
 .breadcrumbLink {
   background: none;
   border: none;

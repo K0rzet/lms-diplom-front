@@ -5,6 +5,7 @@ import { UserRole } from '../types';
 import { coursesApi, uploadsApi, aiApi } from '../api/client';
 import RichTextEditor from '../components/RichTextEditor';
 import { functionalStorage } from '../utils/privacyStorage';
+import { makeLessonTrail } from '../utils/navigationTrail';
 import styles from './LessonViewPage.module.css';
 
 interface Attachment {
@@ -328,9 +329,18 @@ const LessonViewPage: React.FC = () => {
               </h1>
             )}
             {canManage && (
-              <button onClick={() => { setIsEditing(!isEditing); setEditContent(lesson.content || ''); }} className={styles.editContentBtn}>
-                {isEditing ? 'Отменить' : 'Редактировать'}
-              </button>
+              <div className={styles.lessonHeaderActions}>
+                <Link
+                  to={`/lessons/${lesson.id}/create-test`}
+                  state={makeLessonTrail(lesson)}
+                  className={styles.createTestBtn}
+                >
+                  + Создать тест
+                </Link>
+                <button onClick={() => { setIsEditing(!isEditing); setEditContent(lesson.content || ''); }} className={styles.editContentBtn}>
+                  {isEditing ? 'Отменить' : 'Редактировать'}
+                </button>
+              </div>
             )}
           </header>
 

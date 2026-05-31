@@ -1,9 +1,15 @@
-import { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useState, useEffect, useMemo } from 'react';
+import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { UserRole, QuestionType } from '../types';
 import { testsApi, aiApi } from '../api/client';
 import { functionalStorage } from '../utils/privacyStorage';
+import {
+  getNavigationTrailFromLocation,
+  makeMyTestsTrail,
+  saveNavigationTrail,
+  type NavigationTrailState,
+} from '../utils/navigationTrail';
 import styles from './TestQuestionsPage.module.css';
 
 interface QuestionForm {
@@ -22,6 +28,7 @@ const TestQuestionsPage: React.FC = () => {
   const aiDraftKey = `test-questions-ai-draft-v1-${testId || 'unknown'}`;
   const { user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [test, setTest] = useState<{ id: string; title: string; status: string; maxAttempts?: number | null; type?: string; access?: string; lessonId?: string | null; lessonTitle?: string; courseId?: string; courseTitle?: string } | null>(null);
   const [questions, setQuestions] = useState<QuestionForm[]>([]);
@@ -31,6 +38,7 @@ const TestQuestionsPage: React.FC = () => {
   const [editingQuestion, setEditingQuestion] = useState<QuestionForm | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
+  const [isDeletingAll, setIsDeletingAll] = useState(false);
   const [aiCount, setAiCount] = useState(5);
   const [isGenerating, setIsGenerating] = useState(false);
   const [lessonId, setLessonId] = useState<string | null>(null);
@@ -152,6 +160,23 @@ const TestQuestionsPage: React.FC = () => {
 
   const handleDeleteQuestion = (idx: number) => {
     setQuestions(prev => prev.filter((_, i) => i !== idx));
+  };
+
+  const handleDeleteAllQuestions = async () => {
+    if (!testId || questions.length === 0) return;
+    if (!confirm('Удалить все вопросы? Это действие нельзя отменить.')) return;
+    setIsDeletingAll(true);
+    try {
+      await testsApi.deleteAllQuestions(testId);
+      setQuestions([]);
+      setShowEditor(false);
+      setEditingQuestion(null);
+      functionalStorage.removeItem(aiDraftKey);
+    } catch {
+      setError('Ошибка удаления вопросов');
+    } finally {
+      setIsDeletingAll(false);
+    }
   };
 
   const handleSaveQuestion = (saved: QuestionForm) => {
@@ -327,7 +352,47 @@ const TestQuestionsPage: React.FC = () => {
     test?.lessonTitle ? `Урок: ${test.lessonTitle}` : '',
     `${questions.length} вопросов уже в черновике`,
   ].filter(Boolean);
+  const aiStudioTitle = lessonId
+    ? 'Вопросы создаются с контекстом курса, урока и уже добавленных вопросов'
+    : 'Вопросы создаются по теме и уже добавленным вопросам';
+  const aiGenerateLabel = lessonId
+    ? 'Сгенерировать с полным контекстом'
+    : 'Сгенерировать по теме';
   const countOptions = [3, 5, 10, 15, 20, 30];
+  const navigationTrail = useMemo<NavigationTrailState>(() => {
+    const stateTrail = getNavigationTrailFromLocation(location);
+    if (stateTrail) return stateTrail;
+
+    if (test?.lessonId) {
+      const breadcrumbs = [
+        { label: 'Курсы', to: '/courses' },
+        ...(test.courseId && test.courseTitle ? [{ label: test.courseTitle, to: `/courses/${test.courseId}` }] : []),
+        ...(test.lessonTitle ? [{ label: test.lessonTitle, to: `/lessons/${test.lessonId}` }] : []),
+      ];
+
+      return {
+        returnTo: `/lessons/${test.lessonId}`,
+        returnLabel: 'Вернуться к уроку',
+        breadcrumbs,
+      };
+    }
+
+    return makeMyTestsTrail();
+  }, [location, test]);
+
+  useEffect(() => {
+    if (navigationTrail.returnTo || navigationTrail.breadcrumbs?.length) {
+      saveNavigationTrail(location.pathname, navigationTrail);
+    }
+  }, [location.pathname, navigationTrail]);
+
+  const handleBack = () => {
+    if (navigationTrail.returnTo) {
+      navigate(navigationTrail.returnTo);
+      return;
+    }
+    navigate(-1);
+  };
 
   if (isLoading) {
     return (
@@ -344,8 +409,8 @@ const TestQuestionsPage: React.FC = () => {
         <div className={styles.error}>
           <h2>Ошибка</h2>
           <p>{error || 'Тест не найден'}</p>
-          <button onClick={() => navigate('/courses')} className={styles.backBtn}>
-            Вернуться к курсам
+          <button onClick={handleBack} className={styles.backBtn}>
+            {navigationTrail.returnLabel || 'Назад'}
           </button>
         </div>
       </div>
@@ -367,14 +432,19 @@ const TestQuestionsPage: React.FC = () => {
     <div className={styles.container}>
       <div className={styles.header}>
         <div className={styles.breadcrumb}>
-          {test.lessonId ? (
-            <button onClick={() => navigate('/courses')} className={styles.breadcrumbLink}>Курсы</button>
-          ) : (
-            <button onClick={() => navigate('/my-tests')} className={styles.breadcrumbLink}>Мои тесты</button>
-          )}
-          <span className={styles.breadcrumbSeparator}>/</span>
+          {navigationTrail.breadcrumbs?.map((item) => (
+            item.to ? (
+              <span key={`${item.label}-${item.to}`} className={styles.breadcrumbItem}>
+                <button onClick={() => navigate(item.to!)} className={styles.breadcrumbLink}>{item.label}</button>
+                <span className={styles.breadcrumbSeparator}>/</span>
+              </span>
+            ) : null
+          ))}
           <span className={styles.breadcrumbCurrent}>Вопросы {test.type === 'SURVEY' ? 'опроса' : 'теста'}</span>
         </div>
+        <button onClick={handleBack} className={styles.backBtn}>
+          ← {navigationTrail.returnLabel || 'Назад'}
+        </button>
         <h1 className={styles.title}>
           Вопросы {test.type === 'SURVEY' ? 'опроса' : 'теста'}
           {test.type === 'SURVEY' && <span className={styles.surveyBadge}>Опрос</span>}
@@ -410,7 +480,7 @@ const TestQuestionsPage: React.FC = () => {
         <div className={styles.aiStudioHeader}>
           <div>
             <p className={styles.aiStudioEyebrow}>AI-генерация под контролем</p>
-            <h3 className={styles.aiStudioTitle}>Вопросы создаются с контекстом курса, урока и уже добавленных вопросов</h3>
+            <h3 className={styles.aiStudioTitle}>{aiStudioTitle}</h3>
           </div>
           <div className={styles.aiStudioMeta}>
             {aiContextItems.map((item) => <span key={item}>{item}</span>)}
@@ -432,7 +502,7 @@ const TestQuestionsPage: React.FC = () => {
             disabled={lessonId ? isGenerating : (isPromptGenerating || !aiPrompt.trim())}
             className={styles.aiGenBtn}
           >
-            {(isGenerating || isPromptGenerating) ? 'AI собирает вопросы...' : 'Сгенерировать с полным контекстом'}
+            {(isGenerating || isPromptGenerating) ? 'AI собирает вопросы...' : aiGenerateLabel}
           </button>
         </div>
       </div>
@@ -446,31 +516,6 @@ const TestQuestionsPage: React.FC = () => {
               <p>Добавьте вопросы вручную или сгенерируйте с помощью AI</p>
               <div className={styles.emptyActions}>
                 <button onClick={handleAddQuestion} className={styles.addFirstBtn}>+ Добавить вопрос</button>
-                {lessonId && (
-                  <div className={styles.aiGenRow}>
-                    <select value={aiCount} onChange={e => setAiCount(Number(e.target.value))} className={styles.aiSelect}>
-                      {countOptions.map(count => <option key={count} value={count}>{count} вопросов</option>)}
-                    </select>
-                    <button onClick={handleAIGenerate} disabled={isGenerating} className={styles.aiGenBtn}>
-                      {isGenerating ? 'AI генерирует...' : 'Сгенерировать AI'}
-                    </button>
-                  </div>
-                )}
-                {!lessonId && (
-                  <div className={styles.aiPromptBlock}>
-                    <p className={styles.aiPromptLabel}>Генерация вопросов по теме (AI)</p>
-                    <div className={styles.aiGenRow}>
-                      <input type="text" value={aiPrompt} onChange={e => setAiPrompt(e.target.value)}
-                        placeholder="Введите тему для генерации..." className={styles.aiPromptInput} />
-                      <select value={aiCount} onChange={e => setAiCount(Number(e.target.value))} className={styles.aiSelect}>
-                        {countOptions.map(count => <option key={count} value={count}>{count}</option>)}
-                      </select>
-                      <button onClick={handleAIGenerateByPrompt} disabled={isPromptGenerating || !aiPrompt.trim()} className={styles.aiGenBtn}>
-                        {isPromptGenerating ? 'AI...' : '✨ Генерация'}
-                      </button>
-                    </div>
-                  </div>
-                )}
               </div>
             </div>
           ) : (
@@ -479,16 +524,13 @@ const TestQuestionsPage: React.FC = () => {
                 <h2>Вопросы ({questions.length})</h2>
                 <div className={styles.questionsActions}>
                   <button onClick={handleAddQuestion} className={styles.addBtn}>+ Добавить вопрос</button>
-                  {lessonId && (
-                    <>
-                      <select value={aiCount} onChange={e => setAiCount(Number(e.target.value))} className={styles.aiSelect}>
-                        {countOptions.map(count => <option key={count} value={count}>{count}</option>)}
-                      </select>
-                      <button onClick={handleAIGenerate} disabled={isGenerating} className={styles.aiGenBtn}>
-                        {isGenerating ? 'AI...' : 'AI'}
-                      </button>
-                    </>
-                  )}
+                  <button
+                    onClick={handleDeleteAllQuestions}
+                    disabled={isDeletingAll || questions.length === 0}
+                    className={styles.deleteAllBtn}
+                  >
+                    {isDeletingAll ? 'Удаление...' : 'Удалить все вопросы'}
+                  </button>
                   <button onClick={handleSaveAllQuestions} disabled={isSaving} className={styles.addBtn}>
                     {isSaving ? 'Сохранение...' : 'Сохранить все'}
                   </button>
@@ -499,20 +541,6 @@ const TestQuestionsPage: React.FC = () => {
                   )}
                 </div>
               </div>
-              {!lessonId && (
-                <div className={styles.aiPromptBlock}>
-                  <div className={styles.aiGenRow}>
-                    <input type="text" value={aiPrompt} onChange={e => setAiPrompt(e.target.value)}
-                      placeholder="Тема для AI-генерации вопросов..." className={styles.aiPromptInput} />
-                    <select value={aiCount} onChange={e => setAiCount(Number(e.target.value))} className={styles.aiSelect}>
-                      {countOptions.map(count => <option key={count} value={count}>{count}</option>)}
-                    </select>
-                    <button onClick={handleAIGenerateByPrompt} disabled={isPromptGenerating || !aiPrompt.trim()} className={styles.aiGenBtn}>
-                      {isPromptGenerating ? 'AI генерирует...' : '✨ Генерация по теме'}
-                    </button>
-                  </div>
-                </div>
-              )}
 
               <div className={styles.questions}>
                 {questions.map((question, index) => (

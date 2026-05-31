@@ -170,6 +170,8 @@ export const testsApi = {
     apiClient.get(`/tests/${testId}/question-stats`),
   createQuestion: (testId: string, data: { text: string; type: string; options: string[]; correctAnswer?: string; explanation?: string; showStats?: boolean; order?: number }) =>
     apiClient.post(`/tests/${testId}/questions`, data),
+  deleteAllQuestions: (testId: string) =>
+    apiClient.delete(`/tests/${testId}/questions`),
   generateQuestions: (lessonId: string, count: number = 5) =>
     apiClient.post(`/tests/lessons/${lessonId}/generate-questions`, { count }),
   start: (id: string) =>

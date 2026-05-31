@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
 import { notificationsApi } from '../api/client';
 import styles from './NotificationsDropdown.module.css';
 
@@ -16,7 +17,10 @@ const NotificationsDropdown: React.FC = () => {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
+  const [dropdownPosition, setDropdownPosition] = useState<CSSProperties>({});
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     fetchUnreadCount();
@@ -24,7 +28,13 @@ const NotificationsDropdown: React.FC = () => {
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(target) &&
+        panelRef.current &&
+        !panelRef.current.contains(target)
+      ) {
         setIsOpen(false);
       }
     };
@@ -32,6 +42,60 @@ const NotificationsDropdown: React.FC = () => {
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const updatePosition = () => {
+      const button = buttonRef.current;
+      if (!button) return;
+
+      const rect = button.getBoundingClientRect();
+      const viewportWidth = window.innerWidth;
+      const viewportHeight = window.innerHeight;
+      const margin = viewportWidth <= 480 ? 12 : 16;
+      const gap = 10;
+      const width = Math.min(360, viewportWidth - margin * 2);
+      const left = Math.min(
+        Math.max(margin, rect.left),
+        viewportWidth - width - margin,
+      );
+
+      if (viewportWidth < 768) {
+        const top = Math.min(rect.bottom + gap, viewportHeight - 220);
+        setDropdownPosition({
+          top: Math.max(margin, top),
+          left: margin,
+          width: viewportWidth - margin * 2,
+          maxHeight: viewportHeight - Math.max(margin, top) - margin,
+        });
+        return;
+      }
+
+      const canOpenUp = rect.top > viewportHeight / 2;
+      setDropdownPosition({
+        left,
+        width,
+        maxHeight: Math.min(480, viewportHeight - margin * 2),
+        ...(canOpenUp
+          ? { bottom: viewportHeight - rect.top + gap }
+          : { top: rect.bottom + gap }),
+      });
+    };
+
+    updatePosition();
+    const frameId = window.requestAnimationFrame(updatePosition);
+    const timeoutId = window.setTimeout(updatePosition, 300);
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, true);
+
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      window.clearTimeout(timeoutId);
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
+    };
+  }, [isOpen]);
 
   const fetchUnreadCount = async () => {
     try {
@@ -115,7 +179,7 @@ const NotificationsDropdown: React.FC = () => {
 
   return (
     <div className={styles.container} ref={dropdownRef}>
-      <button className={styles.toggleBtn} onClick={handleToggle}>
+      <button ref={buttonRef} className={styles.toggleBtn} onClick={handleToggle}>
         <svg
           width="22"
           height="22"
@@ -134,8 +198,12 @@ const NotificationsDropdown: React.FC = () => {
         )}
       </button>
 
-      {isOpen && (
-        <div className={styles.dropdown}>
+      {isOpen && createPortal(
+        <div
+          ref={panelRef}
+          className={styles.dropdown}
+          style={dropdownPosition}
+        >
           <div className={styles.header}>
             <h3>Уведомления</h3>
             {unreadCount > 0 && (
@@ -186,11 +254,11 @@ const NotificationsDropdown: React.FC = () => {
               ))
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );
 };
 
 export default NotificationsDropdown;
-

@@ -1,14 +1,25 @@
-import { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { UserRole } from '../types';
 import { testsApi } from '../api/client';
+import {
+  getNavigationTrailFromLocation,
+  saveNavigationTrail,
+  type NavigationTrailState,
+} from '../utils/navigationTrail';
 import styles from './CreateTestPage.module.css';
 
 const CreateTestPage: React.FC = () => {
   const { lessonId } = useParams<{ lessonId?: string }>();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const navigationTrail: NavigationTrailState = getNavigationTrailFromLocation(location) || {
+    returnTo: lessonId ? `/lessons/${lessonId}` : '/courses',
+    returnLabel: lessonId ? 'Вернуться к уроку' : 'Вернуться к курсам',
+    breadcrumbs: [{ label: 'Курсы', to: '/courses' }],
+  };
 
   const [formData, setFormData] = useState({ title: '', description: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -18,6 +29,18 @@ const CreateTestPage: React.FC = () => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
+  useEffect(() => {
+    saveNavigationTrail(location.pathname, navigationTrail);
+  }, [location.pathname, navigationTrail]);
+
+  const handleCancel = () => {
+    if (navigationTrail.returnTo) {
+      navigate(navigationTrail.returnTo);
+      return;
+    }
+    navigate(-1);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!lessonId) return;
@@ -25,7 +48,9 @@ const CreateTestPage: React.FC = () => {
     setIsSubmitting(true);
     try {
       const response = await testsApi.create(lessonId, formData);
-      navigate(`/tests/${response.data.id}/questions`);
+      const questionsPath = `/tests/${response.data.id}/questions`;
+      saveNavigationTrail(questionsPath, navigationTrail);
+      navigate(questionsPath, { state: navigationTrail });
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
       setError(msg || 'Ошибка создания теста');
@@ -34,12 +59,12 @@ const CreateTestPage: React.FC = () => {
     }
   };
 
-  if (user?.role !== UserRole.TEACHER) {
+  if (user?.role !== UserRole.TEACHER && user?.role !== UserRole.ADMIN) {
     return (
       <div className={styles.container}>
         <div className={styles.error}>
           <h2>Доступ запрещён</h2>
-          <p>Только преподаватели могут создавать тесты.</p>
+          <p>Только преподаватели и администраторы могут создавать тесты.</p>
         </div>
       </div>
     );
@@ -49,8 +74,14 @@ const CreateTestPage: React.FC = () => {
     <div className={styles.container}>
       <div className={styles.header}>
         <div className={styles.breadcrumb}>
-          <button onClick={() => navigate('/courses')} className={styles.breadcrumbLink}>Курсы</button>
-          <span className={styles.breadcrumbSeparator}>/</span>
+          {navigationTrail.breadcrumbs?.map((item) => (
+            item.to ? (
+              <span key={`${item.label}-${item.to}`} className={styles.breadcrumbItem}>
+                <button onClick={() => navigate(item.to!)} className={styles.breadcrumbLink}>{item.label}</button>
+                <span className={styles.breadcrumbSeparator}>/</span>
+              </span>
+            ) : null
+          ))}
           <span className={styles.breadcrumbCurrent}>Создать тест</span>
         </div>
         <h1 className={styles.title}>Создать новый тест</h1>
@@ -92,7 +123,7 @@ const CreateTestPage: React.FC = () => {
           </div>
 
           <div className={styles.actions}>
-            <button type="button" onClick={() => navigate(-1)} className={styles.cancelBtn}>Отмена</button>
+            <button type="button" onClick={handleCancel} className={styles.cancelBtn}>Отмена</button>
             <button type="submit" disabled={isSubmitting || !formData.title.trim()} className={styles.submitBtn}>
               {isSubmitting ? 'Создание...' : 'Создать тест и добавить вопросы'}
             </button>

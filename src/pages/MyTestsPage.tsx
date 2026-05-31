@@ -5,6 +5,7 @@ import { UserRole, TestType, TestAccess } from '../types';
 import type { Test } from '../types';
 import { testsApi, aiApi } from '../api/client';
 import { functionalStorage } from '../utils/privacyStorage';
+import { makeMyTestsTrail, saveNavigationTrail } from '../utils/navigationTrail';
 import styles from './MyTestsPage.module.css';
 
 const TYPE_LABELS: Record<string, string> = {
@@ -113,7 +114,10 @@ const MyTestsPage: React.FC = () => {
       setAiTitleSuggestions([]);
       setAiDescSuggestions([]);
       functionalStorage.removeItem(aiDraftKey);
-      navigate(`/tests/${res.data.id}/questions`);
+      const questionsPath = `/tests/${res.data.id}/questions`;
+      const trail = makeMyTestsTrail();
+      saveNavigationTrail(questionsPath, trail);
+      navigate(questionsPath, { state: trail });
     } catch {
       setError('Ошибка при создании');
     } finally {
@@ -286,7 +290,7 @@ const MyTestsPage: React.FC = () => {
                 )}
               </div>
               <div className={styles.cardActions}>
-                <Link to={`/tests/${test.id}/questions`} className={styles.actionBtn}>
+                <Link to={`/tests/${test.id}/questions`} state={makeMyTestsTrail()} className={styles.actionBtn}>
                   Вопросы
                 </Link>
                 <Link to={`/tests/${test.id}/statistics`} className={styles.actionBtn}>

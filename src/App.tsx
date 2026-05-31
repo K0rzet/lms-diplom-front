@@ -18,6 +18,7 @@ import DashboardPage from './pages/DashboardPage';
 import CoursesPage from './pages/CoursesPage';
 import CreateCoursePage from './pages/CreateCoursePage';
 import CourseDetailsPage from './pages/CourseDetailsPage';
+import CreateTestPage from './pages/CreateTestPage';
 import TestQuestionsPage from './pages/TestQuestionsPage';
 import LessonViewPage from './pages/LessonViewPage';
 import TestTakePage from './pages/TestTakePage';
@@ -114,6 +115,7 @@ function AppShell() {
               <Route path="/courses" element={<ProtectedRoute><CoursesPage /></ProtectedRoute>} />
               <Route path="/courses/:id" element={<ProtectedRoute><CourseDetailsPage /></ProtectedRoute>} />
               <Route path="/my-tests" element={<ProtectedRoute><MyTestsPage /></ProtectedRoute>} />
+              <Route path="/lessons/:lessonId/create-test" element={<ProtectedRoute><CreateTestPage /></ProtectedRoute>} />
               <Route path="/tests/:testId/questions" element={<ProtectedRoute><TestQuestionsPage /></ProtectedRoute>} />
               <Route path="/tests/:testId/statistics" element={<ProtectedRoute><TestStatisticsPage /></ProtectedRoute>} />
               <Route path="/lessons/:lessonId" element={<ProtectedRoute><LessonViewPage /></ProtectedRoute>} />

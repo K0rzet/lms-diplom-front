@@ -9,6 +9,7 @@ import { coursesApi, testsApi, uploadsApi, aiApi, assignmentsApi, groupsApi } fr
 import type { CourseStructureSuggestion } from '../api/client';
 import RichTextEditor from '../components/RichTextEditor';
 import { functionalStorage } from '../utils/privacyStorage';
+import { makeCourseTrail, saveNavigationTrail } from '../utils/navigationTrail';
 import styles from './CourseDetailsPage.module.css';
 
 const STATUS_LABELS: Record<string, string> = {
@@ -113,6 +114,7 @@ const CourseDetailsPage: React.FC = () => {
   const canManageTestsP = isOwner || isAdmin || (perms?.fullAccess || perms?.canManageTests) === true;
   const canManageAssignmentsP = isOwner || isAdmin || (perms?.fullAccess || perms?.canManageAssignments) === true;
   const canEnrollStudentsP = isOwner || isAdmin || (perms?.fullAccess || perms?.canEnrollStudents) === true;
+  const canSelfEnroll = !canManage && !isEnrolled && user?.role !== UserRole.ADMIN && course?.status === CourseStatus.PUBLISHED;
 
   const writeAiDraft = useCallback((patch: Record<string, unknown>) => {
     try {
@@ -453,7 +455,10 @@ const CourseDetailsPage: React.FC = () => {
     try {
       const res = await testsApi.create(lessonId, { title: testTitle });
       setTestTitle(''); setShowTestForm(null);
-      navigate(`/tests/${res.data.id}/questions`);
+      const questionsPath = `/tests/${res.data.id}/questions`;
+      const trail = course ? makeCourseTrail(course) : { returnTo: id ? `/courses/${id}` : '/courses', returnLabel: 'Вернуться к курсу', breadcrumbs: [{ label: 'Курсы', to: '/courses' }] };
+      saveNavigationTrail(questionsPath, trail);
+      navigate(questionsPath, { state: trail });
     } catch { setError('Ошибка создания теста'); } finally { setActionLoading(''); }
   };
 
@@ -654,7 +659,7 @@ const CourseDetailsPage: React.FC = () => {
           </div>
         )}
 
-        {!canManage && !isEnrolled && user?.role === UserRole.STUDENT && course.status === CourseStatus.PUBLISHED && (
+        {canSelfEnroll && (
           <div className={styles.enrollSection}>
             {course.enrollmentType === EnrollmentType.CLOSED ? (
               <div className={styles.closedBadge}>Запись на этот курс закрыта (только по приглашению)</div>
@@ -994,8 +999,21 @@ const CourseDetailsPage: React.FC = () => {
                                 <button onClick={() => { setShowTestForm(lesson.id); setTestTitle(''); }} className={styles.smallBtn}>+ Тест</button>
                               )}
                               {lesson.tests && lesson.tests.length > 0 && canManageTestsP && (
-                                <button onClick={() => navigate(`/tests/${lesson.tests![0].id}/questions`)} className={styles.smallBtn}>Вопросы</button>
+                                <button
+                                  onClick={() => {
+                                    const questionsPath = `/tests/${lesson.tests![0].id}/questions`;
+                                    const trail = course ? makeCourseTrail(course) : { returnTo: id ? `/courses/${id}` : '/courses', returnLabel: 'Вернуться к курсу', breadcrumbs: [{ label: 'Курсы', to: '/courses' }] };
+                                    saveNavigationTrail(questionsPath, trail);
+                                    navigate(questionsPath, { state: trail });
+                                  }}
+                                  className={styles.smallBtn}
+                                >
+                                  Вопросы
+                                </button>
                               )}
+                              {lesson.tests?.filter(t => t.status === 'PUBLISHED').map(test => (
+                                <button key={test.id} onClick={() => navigate(`/tests/${test.id}/take`)} className={styles.smallBtnAccent}>Пройти тест</button>
+                              ))}
                               {canManageLessonsP && (
                                 <button onClick={() => handleDeleteLesson(lesson.id)} disabled={actionLoading === lesson.id} className={styles.deleteBtnSmall}>Удалить</button>
                               )}
