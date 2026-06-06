@@ -311,6 +311,87 @@
   cursor: not-allowed;
 }
 
+:global(:root[data-theme='light']) .cardHeader,
+:global(:root[data-theme='light']) .cardBadges,
+:global(:root[data-theme='light']) .cardTitle,
+:global(:root[data-theme='light']) .cardDesc,
+:global(:root[data-theme='light']) .cardMeta,
+:global(:root[data-theme='light']) .cardActions {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+:global(:root[data-theme='light']) .title {
+  background: var(--gradient-primary) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+
+:global(:root[data-theme='light']) .filterBtn {
+  background: rgba(255, 255, 255, 0.86) !important;
+  border: 1px solid rgba(71, 85, 105, 0.18) !important;
+  color: #334155 !important;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.06) !important;
+}
+
+:global(:root[data-theme='light']) .filterBtn:hover {
+  background: rgba(238, 242, 255, 0.96) !important;
+  border-color: rgba(79, 70, 229, 0.34) !important;
+  color: #312e81 !important;
+}
+
+:global(:root[data-theme='light']) .filterActive,
+:global(:root[data-theme='light']) .filterActive:hover {
+  background: linear-gradient(135deg, #5b6ee8 0%, #8b4fd8 100%) !important;
+  border-color: rgba(79, 70, 229, 0.76) !important;
+  color: #ffffff !important;
+  box-shadow: 0 12px 26px rgba(79, 70, 229, 0.28) !important;
+}
+
+:global(:root[data-theme='light']) .actionBtn,
+:global(:root[data-theme='light']) .actionBtnSecondary,
+:global(:root[data-theme='light']) .deleteBtn {
+  border: 1px solid transparent !important;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.07) !important;
+}
+
+:global(:root[data-theme='light']) .actionBtn {
+  background: #eef2ff !important;
+  border-color: rgba(79, 70, 229, 0.22) !important;
+  color: #3730a3 !important;
+}
+
+:global(:root[data-theme='light']) .actionBtn:hover {
+  background: #e0e7ff !important;
+  border-color: rgba(79, 70, 229, 0.42) !important;
+  color: #312e81 !important;
+}
+
+:global(:root[data-theme='light']) .actionBtnSecondary {
+  background: #dcfce7 !important;
+  border-color: rgba(22, 163, 74, 0.22) !important;
+  color: #166534 !important;
+}
+
+:global(:root[data-theme='light']) .actionBtnSecondary:hover {
+  background: #bbf7d0 !important;
+  border-color: rgba(22, 163, 74, 0.4) !important;
+}
+
+:global(:root[data-theme='light']) .deleteBtn {
+  background: #fee2e2 !important;
+  border-color: rgba(220, 38, 38, 0.2) !important;
+  color: #b91c1c !important;
+  font-weight: 600;
+}
+
+:global(:root[data-theme='light']) .deleteBtn:hover {
+  background: #fecaca !important;
+  border-color: rgba(220, 38, 38, 0.38) !important;
+}
+
 /* Modal */
 .modalOverlay {
   position: fixed;

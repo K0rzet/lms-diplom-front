@@ -162,6 +162,22 @@
   margin-bottom: 1.5rem;
 }
 
+.usersFilters {
+  display: grid;
+  grid-template-columns: minmax(220px, 320px) 1fr;
+  align-items: center;
+}
+
+.usersFilters .searchInput {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+.usersFilters .filterSelect {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
 .searchInput {
   flex: 1;
   padding: 0.875rem 1rem;
@@ -619,4 +635,3 @@
     font-size: 1.5rem;
   }
 }
-

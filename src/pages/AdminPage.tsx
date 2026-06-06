@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { UserRole } from '../types';
+import { CourseStatus, UserRole } from '../types';
 import { adminApi } from '../api/client';
 import styles from './AdminPage.module.css';
 
@@ -23,6 +23,7 @@ interface Course {
   id: string;
   title: string;
   description?: string;
+  status?: CourseStatus;
   isPublished: boolean;
   createdAt: string;
   creator: {
@@ -42,9 +43,97 @@ interface SystemStats {
   activeUsers: number;
   totalEnrollments: number;
   avgTestScore: number;
+  totalTestAttempts: number;
+  totalChatMessages: number;
+  newUsersThisWeek: number;
+  newEnrollmentsThisWeek: number;
 }
 
 type TabType = 'overview' | 'users' | 'courses' | 'reports';
+type ReportType = 'activity' | 'performance' | 'courses' | 'ai';
+
+interface AdminStatsResponse {
+  users?: {
+    total?: number;
+    active?: number;
+    newThisWeek?: number;
+  };
+  courses?: {
+    total?: number;
+  };
+  enrollments?: {
+    total?: number;
+    newThisWeek?: number;
+  };
+  tests?: {
+    total?: number;
+    attempts?: number;
+  };
+  chat?: {
+    totalMessages?: number;
+  };
+  totalUsers?: number;
+  totalCourses?: number;
+  totalTests?: number;
+  activeUsers?: number;
+  totalEnrollments?: number;
+  avgTestScore?: number;
+}
+
+interface UsersResponse {
+  users?: User[];
+}
+
+interface CoursesResponse {
+  courses?: Course[];
+}
+
+const normalizeStats = (data: AdminStatsResponse): SystemStats => ({
+  totalUsers: data.totalUsers ?? data.users?.total ?? 0,
+  totalCourses: data.totalCourses ?? data.courses?.total ?? 0,
+  totalTests: data.totalTests ?? data.tests?.total ?? 0,
+  activeUsers: data.activeUsers ?? data.users?.active ?? 0,
+  totalEnrollments: data.totalEnrollments ?? data.enrollments?.total ?? 0,
+  avgTestScore: Math.round(data.avgTestScore ?? 0),
+  totalTestAttempts: data.tests?.attempts ?? 0,
+  totalChatMessages: data.chat?.totalMessages ?? 0,
+  newUsersThisWeek: data.users?.newThisWeek ?? 0,
+  newEnrollmentsThisWeek: data.enrollments?.newThisWeek ?? 0,
+});
+
+const normalizeUsers = (data: User[] | UsersResponse): User[] => (
+  Array.isArray(data) ? data : data.users ?? []
+);
+
+const normalizeCourses = (data: Course[] | CoursesResponse): Course[] => {
+  const items = Array.isArray(data) ? data : data.courses ?? [];
+  return items.map((course) => ({
+    ...course,
+    isPublished: course.isPublished ?? course.status === CourseStatus.PUBLISHED,
+    _count: {
+      enrollments: course._count?.enrollments ?? 0,
+      modules: course._count?.modules ?? 0,
+    },
+  }));
+};
+
+const escapeCsv = (value: string | number | boolean | null | undefined) => {
+  const text = String(value ?? '');
+  return /[",\n;]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+};
+
+const downloadCsv = (filename: string, rows: Array<Array<string | number | boolean | null | undefined>>) => {
+  const csv = rows.map((row) => row.map(escapeCsv).join(';')).join('\n');
+  const blob = new Blob([`\ufeff${csv}`], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+};
 
 const AdminPage: React.FC = () => {
   const { user } = useAuth();
@@ -57,29 +146,44 @@ const AdminPage: React.FC = () => {
   const [selectedRole, setSelectedRole] = useState<string>('all');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
-  useEffect(() => {
-    const fetchData = async () => {
-      setIsLoading(true);
-      try {
-        if (activeTab === 'overview') {
-          const response = await adminApi.getSystemStats();
-          setStats(response.data);
-        } else if (activeTab === 'users') {
-          const response = await adminApi.getAllUsers();
-          setUsers(response.data);
-        } else if (activeTab === 'courses') {
-          const response = await adminApi.getAllCourses();
-          setCourses(response.data);
-        }
-      } catch {
-        /* handled by empty state */
-      } finally {
-        setIsLoading(false);
+  const loadCurrentTab = async () => {
+    setIsLoading(true);
+    try {
+      if (activeTab === 'overview') {
+        const response = await adminApi.getSystemStats();
+        setStats(normalizeStats(response.data));
+      } else if (activeTab === 'users') {
+        const response = await adminApi.getAllUsers();
+        setUsers(normalizeUsers(response.data));
+      } else if (activeTab === 'courses') {
+        const response = await adminApi.getAllCourses();
+        setCourses(normalizeCourses(response.data));
       }
-    };
+    } catch (error) {
+      console.error('Ошибка загрузки данных админ-панели:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-    fetchData();
+  useEffect(() => {
+    loadCurrentTab();
   }, [activeTab]);
+
+  const loadReportData = async () => {
+    const [statsResponse, usersResponse, coursesResponse] = await Promise.all([
+      adminApi.getSystemStats(),
+      adminApi.getAllUsers(),
+      adminApi.getAllCourses(),
+    ]);
+    const nextStats = normalizeStats(statsResponse.data);
+    const nextUsers = normalizeUsers(usersResponse.data);
+    const nextCourses = normalizeCourses(coursesResponse.data);
+    setStats(nextStats);
+    setUsers(nextUsers);
+    setCourses(nextCourses);
+    return { nextStats, nextUsers, nextCourses };
+  };
 
   const handleRoleChange = async (userId: string, newRole: UserRole) => {
     setActionLoading(userId);
@@ -96,8 +200,8 @@ const AdminPage: React.FC = () => {
   const handleToggleUserStatus = async (userId: string, isActive: boolean) => {
     setActionLoading(userId);
     try {
-      await adminApi.toggleUserStatus(userId, isActive);
-      setUsers(users.map(u => u.id === userId ? { ...u, isActive } : u));
+      const response = await adminApi.toggleUserStatus(userId);
+      setUsers(users.map(u => u.id === userId ? { ...u, isActive: response.data.isActive ?? isActive } : u));
     } catch (error) {
       console.error('Ошибка изменения статуса:', error);
     } finally {
@@ -108,10 +212,91 @@ const AdminPage: React.FC = () => {
   const handleToggleCoursePublish = async (courseId: string, isPublished: boolean) => {
     setActionLoading(courseId);
     try {
-      await adminApi.toggleCoursePublish(courseId, isPublished);
-      setCourses(courses.map(c => c.id === courseId ? { ...c, isPublished } : c));
+      const response = await adminApi.toggleCoursePublish(courseId, isPublished);
+      const nextIsPublished = response.data.status
+        ? response.data.status === CourseStatus.PUBLISHED
+        : isPublished;
+      setCourses(courses.map(c => c.id === courseId ? { ...c, status: response.data.status, isPublished: nextIsPublished } : c));
     } catch (error) {
       console.error('Ошибка изменения статуса курса:', error);
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const handleRefreshData = async () => {
+    setActionLoading('refresh');
+    try {
+      await loadCurrentTab();
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const handleGenerateReport = async (type: ReportType) => {
+    setActionLoading(`report-${type}`);
+    try {
+      const { nextStats, nextUsers, nextCourses } = await loadReportData();
+      const generatedAt = new Date().toLocaleString('ru-RU');
+
+      if (type === 'activity') {
+        downloadCsv('focusuma-user-activity-report.csv', [
+          ['Отчёт по активности пользователей', generatedAt],
+          ['Всего пользователей', nextStats.totalUsers],
+          ['Активных пользователей', nextStats.activeUsers],
+          ['Новых за неделю', nextStats.newUsersThisWeek],
+          [],
+          ['Имя', 'Email', 'Роль', 'Статус', 'Дата регистрации', 'Записей на курсы', 'Созданных курсов'],
+          ...nextUsers.map((u) => [
+            `${u.firstName} ${u.lastName}`,
+            u.email,
+            u.role,
+            u.isActive ? 'Активен' : 'Заблокирован',
+            formatDate(u.createdAt),
+            u._count?.enrollments ?? 0,
+            u._count?.createdCourses ?? 0,
+          ]),
+        ]);
+      }
+
+      if (type === 'performance') {
+        downloadCsv('focusuma-performance-report.csv', [
+          ['Отчёт по успеваемости', generatedAt],
+          ['Всего тестов', nextStats.totalTests],
+          ['Попыток тестов', nextStats.totalTestAttempts],
+          ['Средний балл', `${nextStats.avgTestScore}%`],
+          ['Записей на курсы', nextStats.totalEnrollments],
+          ['Новых записей за неделю', nextStats.newEnrollmentsThisWeek],
+        ]);
+      }
+
+      if (type === 'courses') {
+        downloadCsv('focusuma-courses-report.csv', [
+          ['Отчёт по курсам', generatedAt],
+          ['Всего курсов', nextStats.totalCourses],
+          [],
+          ['Курс', 'Автор', 'Статус', 'Модулей', 'Студентов', 'Дата создания'],
+          ...nextCourses.map((course) => [
+            course.title,
+            `${course.creator.firstName} ${course.creator.lastName}`,
+            course.isPublished ? 'Опубликован' : 'Черновик',
+            course._count.modules,
+            course._count.enrollments,
+            formatDate(course.createdAt),
+          ]),
+        ]);
+      }
+
+      if (type === 'ai') {
+        downloadCsv('focusuma-ai-report.csv', [
+          ['Отчёт по AI-взаимодействиям', generatedAt],
+          ['Сообщений в чате', nextStats.totalChatMessages],
+          ['Опубликованных embeddable-курсов', nextCourses.filter((course) => course.isPublished).length],
+          ['Тестов на платформе', nextStats.totalTests],
+        ]);
+      }
+    } catch (error) {
+      console.error('Ошибка генерации отчёта:', error);
     } finally {
       setActionLoading(null);
     }
@@ -235,10 +420,10 @@ const AdminPage: React.FC = () => {
                     <button className={styles.actionBtn} onClick={() => setActiveTab('courses')}>
                       <span>📤</span> Опубликовать курс
                     </button>
-                    <button className={styles.actionBtn}>
+                    <button className={styles.actionBtn} onClick={() => setActiveTab('reports')}>
                       <span>📧</span> Отправить рассылку
                     </button>
-                    <button className={styles.actionBtn}>
+                    <button className={styles.actionBtn} onClick={handleRefreshData} disabled={actionLoading === 'refresh'}>
                       <span>🔄</span> Обновить данные
                     </button>
                   </div>
@@ -249,7 +434,7 @@ const AdminPage: React.FC = () => {
             {/* Users Tab */}
             {activeTab === 'users' && (
               <div className={styles.usersTab}>
-                <div className={styles.filters}>
+                <div className={`${styles.filters} ${styles.usersFilters}`}>
                   <input
                     type="text"
                     placeholder="🔍 Поиск пользователей..."
@@ -393,7 +578,13 @@ const AdminPage: React.FC = () => {
                       <h4>Отчёт по активности пользователей</h4>
                       <p>Статистика входов, активности и вовлечённости</p>
                     </div>
-                    <button className={styles.generateBtn}>📥 Сгенерировать</button>
+                    <button
+                      className={styles.generateBtn}
+                      onClick={() => handleGenerateReport('activity')}
+                      disabled={actionLoading === 'report-activity'}
+                    >
+                      📥 Сгенерировать
+                    </button>
                   </div>
                   
                   <div className={styles.reportCard}>
@@ -402,7 +593,13 @@ const AdminPage: React.FC = () => {
                       <h4>Отчёт по успеваемости</h4>
                       <p>Результаты тестов, средние баллы, динамика</p>
                     </div>
-                    <button className={styles.generateBtn}>📥 Сгенерировать</button>
+                    <button
+                      className={styles.generateBtn}
+                      onClick={() => handleGenerateReport('performance')}
+                      disabled={actionLoading === 'report-performance'}
+                    >
+                      📥 Сгенерировать
+                    </button>
                   </div>
                   
                   <div className={styles.reportCard}>
@@ -411,7 +608,13 @@ const AdminPage: React.FC = () => {
                       <h4>Отчёт по курсам</h4>
                       <p>Популярность курсов, завершаемость, отзывы</p>
                     </div>
-                    <button className={styles.generateBtn}>📥 Сгенерировать</button>
+                    <button
+                      className={styles.generateBtn}
+                      onClick={() => handleGenerateReport('courses')}
+                      disabled={actionLoading === 'report-courses'}
+                    >
+                      📥 Сгенерировать
+                    </button>
                   </div>
                   
                   <div className={styles.reportCard}>
@@ -420,7 +623,13 @@ const AdminPage: React.FC = () => {
                       <h4>Отчёт по AI-взаимодействиям</h4>
                       <p>Использование чат-бота, качество ответов</p>
                     </div>
-                    <button className={styles.generateBtn}>📥 Сгенерировать</button>
+                    <button
+                      className={styles.generateBtn}
+                      onClick={() => handleGenerateReport('ai')}
+                      disabled={actionLoading === 'report-ai'}
+                    >
+                      📥 Сгенерировать
+                    </button>
                   </div>
                 </div>
               </div>
@@ -433,4 +642,3 @@ const AdminPage: React.FC = () => {
 };
 
 export default AdminPage;
-

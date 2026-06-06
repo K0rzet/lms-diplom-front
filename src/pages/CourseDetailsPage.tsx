@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import {
   UserRole, CourseStatus, EnrollmentType, AssignmentResponseType,
-  type Course, type Module as ModuleType, type CourseCoAuthor, type EnrollmentRequest, type CourseInvitation, type Group,
+  type Course, type Module as ModuleType, type Assignment, type CourseCoAuthor, type EnrollmentRequest, type CourseInvitation, type Group,
 } from '../types';
 import { coursesApi, testsApi, uploadsApi, aiApi, assignmentsApi, groupsApi } from '../api/client';
 import type { CourseStructureSuggestion } from '../api/client';
@@ -71,6 +71,10 @@ const CourseDetailsPage: React.FC = () => {
   const [assignmentTitle, setAssignmentTitle] = useState('');
   const [assignmentDescription, setAssignmentDescription] = useState('');
   const [assignmentType, setAssignmentType] = useState<AssignmentResponseType>(AssignmentResponseType.TEXT_WITH_FILE);
+  const [editingAssignmentId, setEditingAssignmentId] = useState<string | null>(null);
+  const [editAssignmentTitle, setEditAssignmentTitle] = useState('');
+  const [editAssignmentDescription, setEditAssignmentDescription] = useState('');
+  const [editAssignmentType, setEditAssignmentType] = useState<AssignmentResponseType>(AssignmentResponseType.TEXT_WITH_FILE);
 
   const [isEnrolling, setIsEnrolling] = useState(false);
   const [actionLoading, setActionLoading] = useState('');
@@ -447,6 +451,35 @@ const CourseDetailsPage: React.FC = () => {
       setAssignmentTitle(''); setAssignmentDescription(''); setShowAssignmentForm(null);
       await fetchCourse();
     } catch { setError('Ошибка создания задания'); } finally { setActionLoading(''); }
+  };
+
+  const startEditAssignment = (assignment: Assignment) => {
+    setShowAssignmentForm(null);
+    setEditingAssignmentId(assignment.id);
+    setEditAssignmentTitle(assignment.title);
+    setEditAssignmentDescription(assignment.description || '');
+    setEditAssignmentType(assignment.responseType || AssignmentResponseType.TEXT_WITH_FILE);
+  };
+
+  const cancelEditAssignment = () => {
+    setEditingAssignmentId(null);
+    setEditAssignmentTitle('');
+    setEditAssignmentDescription('');
+    setEditAssignmentType(AssignmentResponseType.TEXT_WITH_FILE);
+  };
+
+  const handleUpdateAssignment = async (assignmentId: string) => {
+    if (!editAssignmentTitle.trim()) return;
+    setActionLoading(`assignment-${assignmentId}`);
+    try {
+      await assignmentsApi.update(assignmentId, {
+        title: editAssignmentTitle,
+        description: editAssignmentDescription,
+        responseType: editAssignmentType,
+      });
+      cancelEditAssignment();
+      await fetchCourse();
+    } catch { setError('Ошибка обновления задания'); } finally { setActionLoading(''); }
   };
 
   const handleDeleteAssignment = async (assignmentId: string) => {
@@ -1064,25 +1097,73 @@ const CourseDetailsPage: React.FC = () => {
                     {module.assignments && module.assignments.length > 0 && (
                       <div className={styles.assignmentsList}>
                         {module.assignments.map((assignment) => (
-                          <div key={assignment.id} className={styles.assignmentItem}>
-                            <div className={styles.assignmentInfo}>
-                              <span className={styles.assignmentIcon}>📋</span>
-                              <div>
-                                <h4 className={styles.assignmentTitle}>{assignment.title}</h4>
-                                <span className={styles.assignmentMeta}>
-                                  {assignment.responseType === 'TEXT_WITH_FILE' ? 'Текст + файл' : 'Только файл'}
-                                  {assignment._count && ` · ${assignment._count.submissions} сдач`}
-                                </span>
+                          <div key={assignment.id} className={styles.assignmentBlock}>
+                            <div className={styles.assignmentItem}>
+                              <div className={styles.assignmentInfo}>
+                                <span className={styles.assignmentIcon}>📋</span>
+                                <div>
+                                  <h4 className={styles.assignmentTitle}>{assignment.title}</h4>
+                                  <span className={styles.assignmentMeta}>
+                                    {assignment.responseType === 'TEXT_WITH_FILE' ? 'Текст + файл' : 'Только файл'}
+                                    {assignment._count && ` · ${assignment._count.submissions} сдач`}
+                                  </span>
+                                </div>
+                              </div>
+                              <div className={styles.lessonActions}>
+                                <button onClick={() => navigate(`/assignments/${assignment.id}`)} className={styles.smallBtn}>
+                                  {canManage ? 'Открыть' : 'Перейти'}
+                                </button>
+                                {canManageAssignmentsP && (
+                                  <>
+                                    <button onClick={() => startEditAssignment(assignment)} className={styles.smallBtn}>
+                                      Редактировать
+                                    </button>
+                                    <button onClick={() => handleDeleteAssignment(assignment.id)} disabled={actionLoading === assignment.id} className={styles.deleteBtnSmall}>Удалить</button>
+                                  </>
+                                )}
                               </div>
                             </div>
-                            <div className={styles.lessonActions}>
-                              <button onClick={() => navigate(`/assignments/${assignment.id}`)} className={styles.smallBtn}>
-                                {canManage ? 'Открыть' : 'Перейти'}
-                              </button>
-                              {canManageAssignmentsP && (
-                                <button onClick={() => handleDeleteAssignment(assignment.id)} disabled={actionLoading === assignment.id} className={styles.deleteBtnSmall}>Удалить</button>
-                              )}
-                            </div>
+                            {editingAssignmentId === assignment.id && canManageAssignmentsP && (
+                              <div className={styles.assignmentEditForm}>
+                                <input value={editAssignmentTitle} onChange={e => setEditAssignmentTitle(e.target.value)} className={styles.inlineInput} placeholder="Название задания" />
+                                <textarea value={editAssignmentDescription} onChange={e => setEditAssignmentDescription(e.target.value)} className={styles.inlineTextarea} placeholder="Описание задания" rows={3} />
+                                <p className={styles.assignTypeLabel}>Формат ответа студента</p>
+                                <div className={styles.assignTypeRow} role="radiogroup" aria-label="Формат ответа">
+                                  <label className={`${styles.assignTypeOption} ${editAssignmentType === AssignmentResponseType.TEXT_WITH_FILE ? styles.assignTypeOptionActive : ''}`}>
+                                    <input
+                                      type="radio"
+                                      name={`editAssignType-${assignment.id}`}
+                                      className={styles.privacyRadio}
+                                      checked={editAssignmentType === AssignmentResponseType.TEXT_WITH_FILE}
+                                      onChange={() => setEditAssignmentType(AssignmentResponseType.TEXT_WITH_FILE)}
+                                    />
+                                    <span className={styles.assignTypeText}>
+                                      <span className={styles.assignTypeTitle}>Текст + файл</span>
+                                      <span className={styles.assignTypeHint}>Текстовый ответ и вложения</span>
+                                    </span>
+                                  </label>
+                                  <label className={`${styles.assignTypeOption} ${editAssignmentType === AssignmentResponseType.FILE_ONLY ? styles.assignTypeOptionActive : ''}`}>
+                                    <input
+                                      type="radio"
+                                      name={`editAssignType-${assignment.id}`}
+                                      className={styles.privacyRadio}
+                                      checked={editAssignmentType === AssignmentResponseType.FILE_ONLY}
+                                      onChange={() => setEditAssignmentType(AssignmentResponseType.FILE_ONLY)}
+                                    />
+                                    <span className={styles.assignTypeText}>
+                                      <span className={styles.assignTypeTitle}>Только файл</span>
+                                      <span className={styles.assignTypeHint}>Ответ только вложениями</span>
+                                    </span>
+                                  </label>
+                                </div>
+                                <div className={styles.inlineActions}>
+                                  <button onClick={() => handleUpdateAssignment(assignment.id)} disabled={!editAssignmentTitle.trim() || actionLoading === `assignment-${assignment.id}`} className={styles.saveBtn}>
+                                    {actionLoading === `assignment-${assignment.id}` ? 'Сохранение...' : 'Сохранить'}
+                                  </button>
+                                  <button onClick={cancelEditAssignment} className={styles.cancelBtn}>Отмена</button>
+                                </div>
+                              </div>
+                            )}
                           </div>
                         ))}
                       </div>
@@ -1201,7 +1282,7 @@ const CourseDetailsPage: React.FC = () => {
                               </button>
                             )}
                             {canManageAssignmentsP && (
-                              <button onClick={() => { setShowAssignmentForm(module.id); setAssignmentTitle(''); setAssignmentDescription(''); }} className={styles.addAssignmentBtn}>
+                              <button onClick={() => { setEditingAssignmentId(null); setShowAssignmentForm(module.id); setAssignmentTitle(''); setAssignmentDescription(''); setAssignmentType(AssignmentResponseType.TEXT_WITH_FILE); }} className={styles.addAssignmentBtn}>
                                 + Добавить задание
                               </button>
                             )}

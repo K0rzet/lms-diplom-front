@@ -34,7 +34,12 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const requestUrl = error.config?.url ?? '';
+    const isAuthAttempt =
+      requestUrl.includes('/auth/login') ||
+      requestUrl.includes('/auth/register');
+
+    if (error.response?.status === 401 && !isAuthAttempt) {
       authStorage.clear();
       window.location.href = '/login';
     }
@@ -243,17 +248,17 @@ export const adminApi = {
   getSystemStats: () =>
     apiClient.get('/admin/stats'),
   getAllUsers: () =>
-    apiClient.get('/admin/users'),
+    apiClient.get('/admin/users?limit=1000'),
   getAllCourses: () =>
-    apiClient.get('/admin/courses'),
+    apiClient.get('/admin/courses?limit=1000'),
   updateUserRole: (userId: string, role: string) =>
     apiClient.patch(`/admin/users/${userId}/role`, { role }),
-  toggleUserStatus: (userId: string, isActive: boolean) =>
-    apiClient.patch(`/admin/users/${userId}/status`, { isActive }),
+  toggleUserStatus: (userId: string) =>
+    apiClient.patch(`/admin/users/${userId}/toggle-active`),
   deleteUser: (userId: string) =>
     apiClient.delete(`/admin/users/${userId}`),
   toggleCoursePublish: (courseId: string, isPublished: boolean) =>
-    apiClient.patch(`/admin/courses/${courseId}/publish`, { isPublished }),
+    apiClient.patch(`/courses/${courseId}/status`, { status: isPublished ? 'PUBLISHED' : 'DRAFT' }),
   deleteCourse: (courseId: string) =>
     apiClient.delete(`/admin/courses/${courseId}`),
 };

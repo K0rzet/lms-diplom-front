@@ -318,8 +318,7 @@
   color: var(--color-primary-dark) !important;
 }
 
-:root[data-theme='light'] [class*='courseStudents'],
-:root[data-theme='light'] [class*='userRole'] {
+:root[data-theme='light'] [class*='courseStudents'] {
   background: rgba(79, 70, 229, 0.1) !important;
 }
 
@@ -468,4 +467,226 @@
   box-shadow:
     0 8px 18px rgba(99, 102, 241, 0.22),
     inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+}
+
+/* Light theme visual polish */
+:root[data-theme='light'] {
+  --light-card-surface: linear-gradient(145deg, rgba(255, 255, 255, 0.78) 0%, rgba(241, 245, 249, 0.76) 100%);
+  --light-card-surface-flat: rgba(248, 250, 252, 0.82);
+  --light-chip-indigo: rgba(79, 70, 229, 0.12);
+  --light-chip-indigo-border: rgba(79, 70, 229, 0.22);
+  --light-text-strong: #0f172a;
+  --light-text-readable: #334155;
+}
+
+:root[data-theme='light'] [class*='container'] > [class*='header'],
+:root[data-theme='light'] [class*='page'] > [class*='header'],
+:root[data-theme='light'] [class*='content'],
+:root[data-theme='light'] [class*='courses'],
+:root[data-theme='light'] [class*='section'],
+:root[data-theme='light'] [class*='form'],
+:root[data-theme='light'] [class*='card']:not([class*='Header']):not([class*='Badges']):not([class*='Title']):not([class*='Desc']):not([class*='Meta']):not([class*='Actions']),
+:root[data-theme='light'] [class*='Card'],
+:root[data-theme='light'] [class*='courseCard'],
+:root[data-theme='light'] [class*='testCard'],
+:root[data-theme='light'] [class*='groupCard'],
+:root[data-theme='light'] [class*='lessonCard'],
+:root[data-theme='light'] [class*='moduleCard'],
+:root[data-theme='light'] [class*='assignmentCard'] {
+  border-color: var(--light-border) !important;
+}
+
+:root[data-theme='light'] [class*='container'] > [class*='header'],
+:root[data-theme='light'] [class*='page'] > [class*='header'],
+:root[data-theme='light'] [class*='content'],
+:root[data-theme='light'] [class*='coursesSection'],
+:root[data-theme='light'] [class*='recentTests'],
+:root[data-theme='light'] [class*='statCard'],
+:root[data-theme='light'] [class*='summaryCard'],
+:root[data-theme='light'] [class*='courseCard'],
+:root[data-theme='light'] [class*='testCard'],
+:root[data-theme='light'] [class*='groupCard'],
+:root[data-theme='light'] [class*='card']:not([class*='Header']):not([class*='Badge']):not([class*='Badges']):not([class*='Icon']):not([class*='Title']):not([class*='Desc']):not([class*='Meta']):not([class*='Actions']) {
+  background: var(--light-card-surface) !important;
+  box-shadow: 0 12px 34px rgba(15, 23, 42, 0.08) !important;
+}
+
+:root[data-theme='light'] [class*='content']:has(> [class*='docSection']),
+:root[data-theme='light'] [class*='docSection'] {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+:root[data-theme='light'] [class*='courseCard']:hover,
+:root[data-theme='light'] [class*='testCard']:hover,
+:root[data-theme='light'] [class*='groupCard']:hover,
+:root[data-theme='light'] [class*='card']:not([class*='Header']):not([class*='Badge']):not([class*='Badges']):not([class*='Icon']):not([class*='Title']):not([class*='Desc']):not([class*='Meta']):not([class*='Actions']):hover {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.86) 0%, rgba(238, 242, 255, 0.78) 100%) !important;
+  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.11) !important;
+}
+
+:root[data-theme='light'] [class*='container'] > [class*='header']:has([class*='title']):has([class*='subtitle']),
+:root[data-theme='light'] [class*='container'] > [class*='header']:has(> [class*='pageTitle']),
+:root[data-theme='light'] [class*='page'] > [class*='header']:has([class*='title']):has([class*='subtitle']),
+:root[data-theme='light'] [class*='page'] > [class*='header']:has(> [class*='pageTitle']) {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+:root[data-theme='light'] [class*='titleRow'],
+:root[data-theme='light'] [class*='courseHeader'],
+:root[data-theme='light'] [class*='courseCardHeader'],
+:root[data-theme='light'] [class*='cardHeader'],
+:root[data-theme='light'] [class*='sectionHeader'],
+:root[data-theme='light'] [class*='testHeader'],
+:root[data-theme='light'] [class*='groupHeader'] {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+:root[data-theme='light'] [class*='courseCard'] [class*='courseTitle'],
+:root[data-theme='light'] [class*='courseCard']:hover [class*='courseTitle'],
+:root[data-theme='light'] [class*='courseHeader'] h3,
+:root[data-theme='light'] [class*='titleRow'] h1,
+:root[data-theme='light'] [class*='cardTitle'],
+:root[data-theme='light'] [class*='testTitle'],
+:root[data-theme='light'] [class*='sectionTitle'],
+:root[data-theme='light'] [class*='pageTitle'] {
+  background: none !important;
+  color: var(--light-text-strong) !important;
+  -webkit-text-fill-color: var(--light-text-strong) !important;
+  text-shadow: none !important;
+}
+
+:root[data-theme='light'] [class*='description'],
+:root[data-theme='light'] [class*='subtitle'],
+:root[data-theme='light'] [class*='metaItem'],
+:root[data-theme='light'] [class*='courseAuthor'],
+:root[data-theme='light'] [class*='courseDescription'],
+:root[data-theme='light'] [class*='empty'] p,
+:root[data-theme='light'] [class*='hint'],
+:root[data-theme='light'] [class*='label'] {
+  color: var(--light-text-readable) !important;
+}
+
+:root[data-theme='light'] [class*='courseMeta'],
+:root[data-theme='light'] [class*='meta'],
+:root[data-theme='light'] [class*='divider'],
+:root[data-theme='light'] hr {
+  border-color: rgba(15, 23, 42, 0.11) !important;
+}
+
+:root[data-theme='light'] [class*='courseStudents'],
+:root[data-theme='light'] [class*='memberCount'] {
+  background: var(--light-chip-indigo) !important;
+  border: 1px solid var(--light-chip-indigo-border) !important;
+  color: #3730a3 !important;
+}
+
+:root[data-theme='light'] [class*='userRole'] {
+  background: transparent !important;
+  border-color: transparent !important;
+}
+
+:root[data-theme='light'] [class*='status_DRAFT'],
+:root[data-theme='light'] [class*='testDraft'],
+:root[data-theme='light'] [class*='badgeDRAFT'],
+:root[data-theme='light'] [class*='draft'] {
+  background: rgba(154, 52, 18, 0.11) !important;
+  border: 1px solid rgba(154, 52, 18, 0.18) !important;
+  color: #9a3412 !important;
+}
+
+:root[data-theme='light'] [class*='status_PUBLISHED'],
+:root[data-theme='light'] [class*='testPublished'],
+:root[data-theme='light'] [class*='badgePUBLISHED'],
+:root[data-theme='light'] [class*='published'] {
+  background: rgba(21, 128, 61, 0.11) !important;
+  border: 1px solid rgba(21, 128, 61, 0.18) !important;
+  color: #15803d !important;
+}
+
+:root[data-theme='light'] [class*='status_ARCHIVED'],
+:root[data-theme='light'] [class*='archived'] {
+  background: rgba(71, 85, 105, 0.11) !important;
+  border: 1px solid rgba(71, 85, 105, 0.18) !important;
+  color: #475569 !important;
+}
+
+:root[data-theme='light'] [class*='switchThumb'],
+:root[data-theme='light'] [class*='toggleKnob'],
+:root[data-theme='light'] [class*='progressFill']::after {
+  background: #eef2ff !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.18) !important;
+}
+
+:root[data-theme='light'] [class*='option'],
+:root[data-theme='light'] [class*='questionOption'],
+:root[data-theme='light'] [class*='answerOption'] {
+  background: var(--light-card-surface-flat) !important;
+  border-color: var(--light-border) !important;
+  color: var(--light-text-strong) !important;
+}
+
+:root[data-theme='light'] [class*='privacyOptionActive'],
+:root[data-theme='light'] [class*='enrollmentOptionActive'],
+:root[data-theme='light'] [class*='assignTypeOptionActive'],
+:root[data-theme='light'] [class*='optionActive'],
+:root[data-theme='light'] [class*='selectedOption'] {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.16) 0%, rgba(139, 92, 246, 0.1) 100%) !important;
+  border-color: rgba(99, 102, 241, 0.72) !important;
+  box-shadow:
+    0 0 0 1px rgba(99, 102, 241, 0.2),
+    0 8px 20px rgba(99, 102, 241, 0.08) !important;
+}
+
+:root[data-theme='light'] [class*='cardHeader'],
+:root[data-theme='light'] [class*='cardBadges'],
+:root[data-theme='light'] [class*='cardTitle'],
+:root[data-theme='light'] [class*='cardDesc'],
+:root[data-theme='light'] [class*='cardMeta'],
+:root[data-theme='light'] [class*='cardActions'] {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+:root[data-theme='light'] [class*='actionBtn']:not([class*='Secondary']):not([class*='activeTab']) {
+  background: #eef2ff !important;
+  border-color: rgba(79, 70, 229, 0.22) !important;
+  color: #3730a3 !important;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.07) !important;
+}
+
+:root[data-theme='light'] [class*='actionBtn']:not([class*='Secondary']):not([class*='activeTab']):hover {
+  background: #e0e7ff !important;
+  border-color: rgba(79, 70, 229, 0.42) !important;
+  color: #312e81 !important;
+}
+
+:root[data-theme='light'] [class*='actionBtnSecondary'] {
+  background: #dcfce7 !important;
+  border-color: rgba(22, 163, 74, 0.22) !important;
+  color: #166534 !important;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.07) !important;
+}
+
+:root[data-theme='light'] [class*='actionBtnSecondary']:hover {
+  background: #bbf7d0 !important;
+  border-color: rgba(22, 163, 74, 0.4) !important;
+}
+
+:root[data-theme='light'] [class*='deleteBtn'] {
+  background: #fee2e2 !important;
+  border-color: rgba(220, 38, 38, 0.2) !important;
+  color: #b91c1c !important;
+  font-weight: 600;
+}
+
+:root[data-theme='light'] [class*='deleteBtn']:hover {
+  background: #fecaca !important;
+  border-color: rgba(220, 38, 38, 0.38) !important;
 }

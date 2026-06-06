@@ -8,7 +8,7 @@
   backdrop-filter: blur(24px);
   border-right: 1px solid rgba(255, 255, 255, 0.07);
   z-index: 200;
-  overflow: hidden;
+  overflow: visible;
   display: flex;
   flex-direction: column;
 }
@@ -81,26 +81,26 @@
 .toggleBtn {
   position: absolute;
   top: 1.15rem;
-  right: -12px;
-  width: 24px;
-  height: 24px;
+  right: -13px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
   background: rgba(30, 30, 60, 0.95);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   cursor: pointer;
   color: var(--color-text-secondary);
-  font-size: 0.9rem;
+  font-size: 1rem;
   z-index: 10;
   transition: all 0.25s ease;
 }
 
 :global(:root[data-theme='light']) .toggleBtn {
   background: rgba(255, 255, 255, 0.95);
-  border-color: rgba(15, 23, 42, 0.12);
-  box-shadow: var(--shadow-md);
+  border-color: rgba(15, 23, 42, 0.14);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
 }
 
 .toggleBtn:hover {
@@ -111,9 +111,12 @@
 }
 
 .toggleArrow {
-  display: inline-block;
+  display: block;
+  width: 1em;
+  height: 1em;
   line-height: 1;
   font-weight: 700;
+  text-align: center;
 }
 
 /* Navigation */
