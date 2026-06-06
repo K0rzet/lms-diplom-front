@@ -89,6 +89,7 @@ const LessonViewPage: React.FC = () => {
   const [aiTitleSuggestions, setAiTitleSuggestions] = useState<string[]>([]);
   const [aiTitleLoading, setAiTitleLoading] = useState(false);
   const [showTitleSuggestions, setShowTitleSuggestions] = useState(false);
+  const [lessonAIPrompt, setLessonAIPrompt] = useState('');
   const [lightboxImage, setLightboxImage] = useState<Attachment | null>(null);
 
   const isTeacher = user?.role === UserRole.TEACHER;
@@ -116,6 +117,7 @@ const LessonViewPage: React.FC = () => {
           setEditContent(draft.editContent);
           setIsEditing(true);
           setAiGenerating(Boolean(draft.aiGenerating));
+          setLessonAIPrompt(draft.lessonAIPrompt || '');
         } else {
           setEditContent(response.data.content || '');
         }
@@ -179,12 +181,13 @@ const LessonViewPage: React.FC = () => {
       lessonTitle: lesson.title,
       lessonId: lesson.id,
       courseId: lesson.courseId,
+      lessonAIPrompt,
     });
     try {
       const res = await aiApi.generateLessonContent(
         lesson.title,
         `Текущий модуль: ${lesson.moduleName}. Обнови материал с учётом места урока в курсе и уже существующих тестов.`,
-        { courseId: lesson.courseId, lessonId: lesson.id },
+        { courseId: lesson.courseId, lessonId: lesson.id, prompt: lessonAIPrompt || undefined },
       );
       const content = res.data.content || '';
       setEditContent(content);
@@ -196,6 +199,7 @@ const LessonViewPage: React.FC = () => {
         lessonTitle: lesson.title,
         lessonId: lesson.id,
         courseId: lesson.courseId,
+        lessonAIPrompt,
       });
     } catch {
       writeAiDraft({ aiGenerating: false, generationStatus: 'error', isEditing: true });
@@ -277,6 +281,7 @@ const LessonViewPage: React.FC = () => {
 
       <div className={styles.topBar}>
         <div className={styles.breadcrumb}>
+          <Link to={`/courses/${lesson.courseId}`} className={styles.backToCourseBtn}>К курсу</Link>
           <Link to="/courses" className={styles.breadcrumbLink}>Курсы</Link>
           <span className={styles.breadcrumbSep}>/</span>
           <Link to={`/courses/${lesson.courseId}`} className={styles.breadcrumbLink}>{lesson.courseName}</Link>
@@ -347,6 +352,16 @@ const LessonViewPage: React.FC = () => {
           {isEditing && canManage ? (
             <div className={styles.editorSection}>
               <div className={styles.editorAiBar}>
+                <textarea
+                  value={lessonAIPrompt}
+                  onChange={e => {
+                    setLessonAIPrompt(e.target.value);
+                    writeAiDraft({ lessonAIPrompt: e.target.value });
+                  }}
+                  className={styles.aiPromptInput}
+                  rows={2}
+                  placeholder="Промпт для ИИ: что учесть при генерации, нужный контекст, стиль, ограничения..."
+                />
                 <button onClick={handleAIGenerateContent} disabled={aiGenerating} className={styles.aiGenBtn}>
                   ✨ {aiGenerating ? 'Генерация...' : editContent.trim() ? 'Перегенерировать контент с ИИ' : 'Сгенерировать контент с ИИ'}
                 </button>
@@ -505,7 +520,7 @@ const LessonViewPage: React.FC = () => {
           </div>
 
           <div className={styles.sidebarCard}>
-            <Link to={`/courses/${lesson.courseId}`} className={styles.courseLink}>Вернуться к курсу</Link>
+            <Link to={`/courses/${lesson.courseId}`} className={styles.courseLink}>К курсу</Link>
           </div>
         </aside>
       </div>

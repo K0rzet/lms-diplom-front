@@ -566,6 +566,15 @@
   background: rgba(255, 255, 255, 0.02);
 }
 
+.aiPromptInput {
+  margin-bottom: 12px;
+  border-color: rgba(139, 92, 246, 0.25);
+}
+
+.aiPromptInput:focus {
+  border-color: rgba(139, 92, 246, 0.55);
+}
+
 /* ─── Structure Variants ─── */
 .structureVariants {
   padding: 8px;

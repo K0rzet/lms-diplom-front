@@ -81,6 +81,7 @@ const CourseDetailsPage: React.FC = () => {
   const [aiStructLoading, setAiStructLoading] = useState(false);
   const [showStructPanel, setShowStructPanel] = useState(false);
   const [structProgress, setStructProgress] = useState('');
+  const [structurePrompt, setStructurePrompt] = useState('');
 
   // AI lesson title suggestions
   const [aiLessonTitles, setAiLessonTitles] = useState<string[]>([]);
@@ -151,6 +152,7 @@ const CourseDetailsPage: React.FC = () => {
       setAiStructLoading(Boolean(draft.aiStructLoading));
       setShowStructPanel(Boolean(draft.showStructPanel));
       setStructProgress(draft.structProgress || '');
+      setStructurePrompt(draft.structurePrompt || '');
       setAiLessonTitles(Array.isArray(draft.aiLessonTitles) ? draft.aiLessonTitles : []);
       setAiLessonTitleLoading(Boolean(draft.aiLessonTitleLoading));
       setShowLessonTitlePanel(Boolean(draft.showLessonTitlePanel));
@@ -166,6 +168,7 @@ const CourseDetailsPage: React.FC = () => {
   useEffect(() => {
     const draft = {
       aiStructures, aiStructLoading, showStructPanel, structProgress,
+      structurePrompt,
       aiLessonTitles, aiLessonTitleLoading, showLessonTitlePanel,
       lessonContent, lessonTitle, lessonAIBrief, lessonAIMode, aiGenerating, showLessonForm,
     };
@@ -173,9 +176,11 @@ const CourseDetailsPage: React.FC = () => {
       const raw = functionalStorage.getItem(aiDraftKey);
       const prev = raw ? JSON.parse(raw) : {};
       const hasCurrentDraft = aiStructLoading || showStructPanel || aiStructures.length > 0
+        || Boolean(structurePrompt.trim())
         || aiLessonTitleLoading || showLessonTitlePanel || aiLessonTitles.length > 0
         || aiGenerating || Boolean(showLessonForm) || Boolean(lessonContent) || Boolean(lessonTitle) || Boolean(lessonAIBrief);
       const hasPreviousDraft = prev.aiStructLoading || prev.showStructPanel || prev.aiStructures?.length > 0
+        || prev.structurePrompt
         || prev.aiLessonTitleLoading || prev.showLessonTitlePanel || prev.aiLessonTitles?.length > 0
         || prev.aiGenerating || prev.showLessonForm || prev.lessonContent || prev.lessonTitle || prev.lessonAIBrief
         || prev.structureGenerationStatus || prev.lessonGenerationStatus;
@@ -185,6 +190,7 @@ const CourseDetailsPage: React.FC = () => {
     } catch { /* ignore draft storage errors */ }
   }, [
     aiDraftKey, aiStructures, aiStructLoading, showStructPanel, structProgress,
+    structurePrompt,
     aiLessonTitles, aiLessonTitleLoading, showLessonTitlePanel,
     lessonContent, lessonTitle, lessonAIBrief, lessonAIMode, aiGenerating, showLessonForm,
   ]);
@@ -330,9 +336,8 @@ const CourseDetailsPage: React.FC = () => {
       const description = [
         modeText,
         currentModule ? `Текущий модуль: ${currentModule.title}. ${currentModule.description || ''}` : '',
-        lessonAIBrief ? `Особые требования преподавателя: ${lessonAIBrief}` : '',
       ].filter(Boolean).join('\n');
-      const res = await aiApi.generateLessonContent(lessonTitle, description, { courseId: id });
+      const res = await aiApi.generateLessonContent(lessonTitle, description, { courseId: id, prompt: lessonAIBrief || undefined });
       const content = res.data.content || '';
       setLessonContent(content);
       writeAiDraft({
@@ -360,9 +365,10 @@ const CourseDetailsPage: React.FC = () => {
       structureGenerationStatus: 'running',
       showStructPanel: true,
       aiStructures: [],
+      structurePrompt,
     });
     try {
-      const res = await aiApi.suggestStructure(course.title, course.description || undefined, course.id);
+      const res = await aiApi.suggestStructure(course.title, course.description || undefined, course.id, structurePrompt || undefined);
       const structures = res.data.structures || [];
       setAiStructures(structures);
       writeAiDraft({
@@ -370,6 +376,7 @@ const CourseDetailsPage: React.FC = () => {
         structureGenerationStatus: 'done',
         showStructPanel: true,
         aiStructures: structures,
+        structurePrompt,
       });
     } catch {
       setAiStructures([]);
@@ -905,6 +912,19 @@ const CourseDetailsPage: React.FC = () => {
             </div>
           )}
 
+          {canManageModulesP && (
+            <div className={styles.aiPromptField}>
+              <label className={styles.aiPromptLabel}>Промпт для структуры курса</label>
+              <textarea
+                value={structurePrompt}
+                onChange={e => setStructurePrompt(e.target.value)}
+                className={styles.aiPromptTextarea}
+                rows={3}
+                placeholder="Контекст для ИИ: какой уровень студентов, какие темы добавить или не трогать, сколько практики, формат курса..."
+              />
+            </div>
+          )}
+
           {showStructPanel && (
             <div className={styles.aiStructPanel}>
               <div className={styles.aiStructPanelHeader}>
@@ -1123,7 +1143,7 @@ const CourseDetailsPage: React.FC = () => {
                                 onChange={e => setLessonAIBrief(e.target.value)}
                                 className={styles.aiBriefInput}
                                 rows={2}
-                                placeholder="Что обязательно учесть AI: аудитория, глубина, практические кейсы, ограничения..."
+                                placeholder="Промпт для ИИ: аудитория, глубина, практические кейсы, ограничения, стиль объяснения..."
                               />
                               <button onClick={handleAIGenerateContent} disabled={!lessonTitle.trim() || aiGenerating} className={styles.aiBtn}>
                                 {aiGenerating ? 'AI генерирует с контекстом курса...' : 'Сгенерировать полный урок AI'}

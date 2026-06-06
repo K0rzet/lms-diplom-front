@@ -17,6 +17,7 @@ const CreateCoursePage: React.FC = () => {
   const AI_DRAFT_KEY = 'create-course-ai-draft-v1';
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [structurePrompt, setStructurePrompt] = useState('');
   const [enrollmentType, setEnrollmentType] = useState<EnrollmentType>(EnrollmentType.OPEN);
   const [isEmbeddable, setIsEmbeddable] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -61,6 +62,7 @@ const CreateCoursePage: React.FC = () => {
       setAiStructures(Array.isArray(draft.aiStructures) ? draft.aiStructures : []);
       setShowStructPanel(Boolean(draft.showStructPanel));
       setSelectedStructure(draft.selectedStructure || null);
+      setStructurePrompt(draft.structurePrompt || '');
       setAiTitlesLoading(Boolean(draft.aiTitlesLoading));
       setAiDescLoading(Boolean(draft.aiDescLoading));
       setAiStructLoading(Boolean(draft.aiStructLoading));
@@ -70,7 +72,7 @@ const CreateCoursePage: React.FC = () => {
   useEffect(() => {
     const draft = {
       aiTitles, showTitleSuggestions, aiDescriptions, showDescSuggestions,
-      aiStructures, showStructPanel, selectedStructure,
+      aiStructures, showStructPanel, selectedStructure, structurePrompt,
       aiTitlesLoading, aiDescLoading, aiStructLoading,
     };
     try {
@@ -78,17 +80,19 @@ const CreateCoursePage: React.FC = () => {
       const prev = raw ? JSON.parse(raw) : {};
       const hasCurrentDraft = aiTitlesLoading || aiDescLoading || aiStructLoading
         || showTitleSuggestions || showDescSuggestions || showStructPanel
-        || aiTitles.length > 0 || aiDescriptions.length > 0 || aiStructures.length > 0 || selectedStructure;
+        || aiTitles.length > 0 || aiDescriptions.length > 0 || aiStructures.length > 0 || selectedStructure
+        || Boolean(structurePrompt.trim());
       const hasPreviousDraft = prev.aiTitlesLoading || prev.aiDescLoading || prev.aiStructLoading
         || prev.showTitleSuggestions || prev.showDescSuggestions || prev.showStructPanel
-        || prev.aiTitles?.length > 0 || prev.aiDescriptions?.length > 0 || prev.aiStructures?.length > 0 || prev.selectedStructure;
+        || prev.aiTitles?.length > 0 || prev.aiDescriptions?.length > 0 || prev.aiStructures?.length > 0 || prev.selectedStructure
+        || prev.structurePrompt;
       if (!hasCurrentDraft && !hasPreviousDraft) return;
       if (!hasCurrentDraft && hasPreviousDraft) return;
       functionalStorage.setItem(AI_DRAFT_KEY, JSON.stringify({ ...prev, ...draft, updatedAt: Date.now() }));
     } catch { /* ignore draft storage errors */ }
   }, [
     aiTitles, showTitleSuggestions, aiDescriptions, showDescSuggestions,
-    aiStructures, showStructPanel, selectedStructure,
+    aiStructures, showStructPanel, selectedStructure, structurePrompt,
     aiTitlesLoading, aiDescLoading, aiStructLoading,
   ]);
 
@@ -196,12 +200,12 @@ const CreateCoursePage: React.FC = () => {
     setAiStructLoading(true);
     setShowStructPanel(true);
     setAiStructures([]);
-    writeAiDraft({ aiStructLoading: true, showStructPanel: true, aiStructures: [] });
+    writeAiDraft({ aiStructLoading: true, showStructPanel: true, aiStructures: [], structurePrompt });
     try {
-      const res = await aiApi.suggestStructure(title, description || undefined);
+      const res = await aiApi.suggestStructure(title, description || undefined, undefined, structurePrompt || undefined);
       const structures = res.data.structures || [];
       setAiStructures(structures);
-      writeAiDraft({ aiStructLoading: false, showStructPanel: true, aiStructures: structures });
+      writeAiDraft({ aiStructLoading: false, showStructPanel: true, aiStructures: structures, structurePrompt });
     } catch {
       setAiStructures([]);
       writeAiDraft({ aiStructLoading: false, showStructPanel: true, aiStructures: [] });
@@ -386,6 +390,14 @@ const CreateCoursePage: React.FC = () => {
                 {aiStructLoading ? 'Генерация...' : 'Сгенерировать структуру'}
               </button>
             </div>
+
+            <textarea
+              value={structurePrompt}
+              onChange={e => setStructurePrompt(e.target.value)}
+              className={`${styles.textarea} ${styles.aiPromptInput}`}
+              rows={3}
+              placeholder="Промпт для ИИ: контекст курса, аудитория, формат занятий, обязательные темы, ограничения..."
+            />
 
             {selectedStructure ? (
               <div className={styles.structurePreview}>

@@ -305,14 +305,14 @@ export const assignmentsApi = {
 };
 
 export const aiApi = {
-  generateLessonContent: (topic: string, description?: string, context?: { courseId?: string; lessonId?: string }) =>
+  generateLessonContent: (topic: string, description?: string, context?: { courseId?: string; lessonId?: string; prompt?: string }) =>
     apiClient.post<{ content: string }>('/courses/lessons/generate-content', { topic, description, ...context }),
   suggestTitles: (currentTitle?: string, topic?: string) =>
     apiClient.post<{ titles: string[] }>('/ai/suggest-titles', { currentTitle, topic }),
   suggestDescriptions: (title: string, currentDescription?: string) =>
     apiClient.post<{ descriptions: string[] }>('/ai/suggest-descriptions', { title, currentDescription }),
-  suggestStructure: (title: string, description?: string, courseId?: string) =>
-    apiClient.post<{ structures: CourseStructureSuggestion[] }>('/ai/suggest-structure', { title, description, courseId }),
+  suggestStructure: (title: string, description?: string, courseId?: string, prompt?: string) =>
+    apiClient.post<{ structures: CourseStructureSuggestion[] }>('/ai/suggest-structure', { title, description, courseId, prompt }),
   generateQuestionsByPrompt: (topic: string, count?: number, isSurvey?: boolean, context?: { courseId?: string; lessonId?: string; testId?: string }) =>
     apiClient.post<{ questions: any[] }>('/ai/generate-questions', { topic, count, isSurvey, ...context }),
 };
